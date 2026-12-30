@@ -106,22 +106,17 @@ class UpdateMangaFromRemote(
         localManga: Manga,
         remoteManga: SManga,
         language: String,
-        manualFetch: Boolean,
+        @Suppress("UNUSED_PARAMETER") manualFetch: Boolean,
     ): Boolean {
         val remoteTitle = remoteManga.title
 
-        // if the manga isn't a favorite (or 'update titles' preference is enabled), set its title from source and update in db
-        val title =
-            if (remoteTitle.isNotEmpty() && (!localManga.favorite || libraryPreferences.updateMangaTitles.get())) {
-                remoteTitle
-            } else {
-                null
-            }
+        // [MOD] 移除 favorite 和 updateMangaTitles 限制，只要源站标题不为空且有变化就直接更新
+        val title = remoteTitle.takeIf { it.isNotEmpty() && it != localManga.title }
 
+        // [MOD] 封面只刷新一次：本地已有封面链接且未变时不再重复清缓存重下
         val coverLastModified = when {
-            // Never refresh covers if the url is empty to avoid "losing" existing covers
             remoteManga.thumbnail_url.isNullOrEmpty() -> null
-            !manualFetch && localManga.thumbnailUrl == remoteManga.thumbnail_url -> null
+            localManga.thumbnailUrl == remoteManga.thumbnail_url -> null
             localManga.isLocal() -> Clock.System.now()
             localManga.hasCustomCover(coverCache) -> {
                 coverCache.deleteFromCache(localManga, false)
