@@ -21,6 +21,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
@@ -81,6 +82,7 @@ import eu.kanade.presentation.reader.ReaderPageIndicator
 import eu.kanade.presentation.reader.ReadingModeSelectDialog
 import eu.kanade.presentation.reader.appbars.ReaderAppBars
 import eu.kanade.presentation.reader.components.ChapterNavigatorType
+import eu.kanade.presentation.reader.components.SpringLoadedPageSlider
 import eu.kanade.presentation.reader.settings.ReaderSettingsDialog
 import eu.kanade.presentation.util.LEGACY_STORAGE_PERMISSION
 import eu.kanade.presentation.util.hasLegacyStoragePermission
@@ -212,6 +214,7 @@ class ReaderActivity : BaseActivity() {
             val state by viewModel.state.collectAsState()
             val general by settingsViewModel.general.collectAsState()
             val showPageNumber by readerPreferences.showPageNumber.collectAsState()
+            val springLoadedSlider by readerPreferences.springLoadedSlider.collectAsState()
             val flashOnPageChange by readerPreferences.flashOnPageChange.collectAsState()
             val colorOverlayEnabled by readerPreferences.colorFilter.collectAsState()
             val colorOverlay by readerPreferences.colorFilterValue.collectAsState()
@@ -292,14 +295,27 @@ class ReaderActivity : BaseActivity() {
                     colorBlendMode = colorOverlayBlendMode,
                 )
 
-                if (!state.menuVisible && showPageNumber) {
-                    ReaderPageIndicator(
-                        currentPage = state.currentPage,
-                        totalPages = state.totalPages,
+                if (!state.menuVisible && (springLoadedSlider || showPageNumber)) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .navigationBarsPadding(),
-                    )
+                    ) {
+                        if (springLoadedSlider) {
+                            SpringLoadedPageSlider(
+                                onPreviousPage = { keyViewer?.moveBackward() },
+                                onNextPage = { keyViewer?.moveForward() },
+                            )
+                        }
+                        if (showPageNumber) {
+                            ReaderPageIndicator(
+                                currentPage = state.currentPage,
+                                totalPages = state.totalPages,
+                            )
+                        }
+                    }
                 }
 
                 if (flashOnPageChange) {

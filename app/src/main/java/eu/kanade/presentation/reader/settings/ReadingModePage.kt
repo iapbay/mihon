@@ -29,39 +29,43 @@ internal fun ColumnScope.ReadingModePage(viewModel: ReaderSettingsViewModel) {
     val isWebGpu by viewModel.isWebGpu.collectAsState()
     if (isWebGpu) {
         WebGpuViewerSettings(viewModel)
-        return
-    }
-
-    HeadingItem(MR.strings.pref_category_for_this_series)
-    val manga by viewModel.mangaFlow.collectAsState()
-    val readingMode = remember(manga) { ReadingMode.fromPreference(manga?.readingMode?.toInt()) }
-    SettingsChipRow(MR.strings.pref_category_reading_mode) {
-        ReadingMode.entries.forEach {
-            FilterChip(
-                selected = it == readingMode,
-                onClick = { viewModel.setReadingMode(it) },
-                label = { Text(stringResource(it.stringRes)) },
-            )
-        }
-    }
-
-    val orientation = remember(manga) { ReaderOrientation.fromPreference(manga?.readerOrientation?.toInt()) }
-    SettingsChipRow(MR.strings.rotation_type) {
-        ReaderOrientation.entries.forEach {
-            FilterChip(
-                selected = it == orientation,
-                onClick = { viewModel.setOrientation(it) },
-                label = { Text(stringResource(it.stringRes)) },
-            )
-        }
-    }
-
-    val resolvedReadingMode by viewModel.readingMode.collectAsState()
-    if (resolvedReadingMode.type is ReadingMode.ViewerType.Webtoon) {
-        WebtoonViewerSettings(viewModel)
     } else {
-        PagerViewerSettings(viewModel)
+        HeadingItem(MR.strings.pref_category_for_this_series)
+        val manga by viewModel.mangaFlow.collectAsState()
+        val readingMode = remember(manga) { ReadingMode.fromPreference(manga?.readingMode?.toInt()) }
+        SettingsChipRow(MR.strings.pref_category_reading_mode) {
+            ReadingMode.entries.forEach {
+                FilterChip(
+                    selected = it == readingMode,
+                    onClick = { viewModel.setReadingMode(it) },
+                    label = { Text(stringResource(it.stringRes)) },
+                )
+            }
+        }
+
+        val orientation = remember(manga) { ReaderOrientation.fromPreference(manga?.readerOrientation?.toInt()) }
+        SettingsChipRow(MR.strings.rotation_type) {
+            ReaderOrientation.entries.forEach {
+                FilterChip(
+                    selected = it == orientation,
+                    onClick = { viewModel.setOrientation(it) },
+                    label = { Text(stringResource(it.stringRes)) },
+                )
+            }
+        }
+
+        val resolvedReadingMode by viewModel.readingMode.collectAsState()
+        if (resolvedReadingMode.type is ReadingMode.ViewerType.Webtoon) {
+            WebtoonViewerSettings(viewModel)
+        } else {
+            PagerViewerSettings(viewModel)
+        }
     }
+
+    CheckboxItem(
+        label = stringResource(MR.strings.pref_spring_loaded_slider),
+        pref = viewModel.preferences.springLoadedSlider,
+    )
 }
 
 @Composable

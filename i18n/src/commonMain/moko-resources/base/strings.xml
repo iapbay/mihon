@@ -414,6 +414,7 @@
     <string name="pref_auto_scroll">Auto scroll</string>
     <string name="pref_auto_scroll_controls">Show controls in the reader menu</string>
     <string name="pref_auto_scroll_controls_summary">Scroll or turn pages on their own, until you touch the screen</string>
+    <string name="pref_spring_loaded_slider">Spring-loaded page slider</string>
     <string name="pref_dual_page_split">Split wide pages</string>
     <string name="pref_dual_page_invert">Invert split page placement</string>
     <string name="pref_dual_page_invert_summary">If the placement of the split wide pages don\'t match reading direction</string>

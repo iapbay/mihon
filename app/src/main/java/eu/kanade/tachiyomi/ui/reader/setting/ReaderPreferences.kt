@@ -208,6 +208,8 @@ class ReaderPreferences(
 
     val autoScrollInterval: Preference<Int> = preferenceStore.getInt("pref_reader_auto_scroll_interval", 8)
 
+    val springLoadedSlider: Preference<Boolean> = preferenceStore.getBoolean("pref_reader_spring_loaded_slider", false)
+
     // endregion
 
     // region WebGpu
