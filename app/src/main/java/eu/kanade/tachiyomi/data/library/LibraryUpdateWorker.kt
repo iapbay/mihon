@@ -256,7 +256,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
         val hasDownloads = AtomicBoolean(false)
         val today = Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date
         val fetchWindow = fetchInterval.getWindow(today)
-        val updateDetails = libraryPreferences.autoUpdateMetadata.get()
+        val updateDetails = true // [MOD] 强制为 true，无视 autoUpdateMetadata 设置，确保自动刷新时也拉取最新作品信息
 
         coroutineScope {
             mangaToUpdate.groupBy { it.manga.source }.values

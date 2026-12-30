@@ -77,11 +77,8 @@ class UpdateMangaFromRemote(
             val newChapters = coroutineScope {
                 val sourceChapters = async { update.chapters() }
                 val fetchedManga = update.manga()
-                val remoteManga = if (updateDetails) {
-                    fetchedManga
-                } else {
-                    manga.toSManga().apply { memo = fetchedManga.memo }
-                }
+                // [MOD] 无论 updateDetails 是否为 true，都使用新拉取到的 metadata
+                val remoteManga = fetchedManga
                 val language = (remoteManga.language?.takeIf { it.isNotEmpty() } ?: source.language).lowercase()
                 awaitUpdateFromSource(
                     localManga = manga,
