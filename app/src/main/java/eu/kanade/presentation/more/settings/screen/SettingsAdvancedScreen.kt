@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.core.net.toUri
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.more.settings.Preference
+import eu.kanade.tachiyomi.extension.installer.RootInstaller
 import eu.kanade.tachiyomi.network.NetworkPreferences
 import eu.kanade.tachiyomi.network.PREF_DOH_360
 import eu.kanade.tachiyomi.network.PREF_DOH_ADGUARD
@@ -355,6 +356,7 @@ data object SettingsAdvancedScreen : SearchableSettings {
         val uriHandler = LocalUriHandler.current
         val extensionInstallerPref = basePreferences.extensionInstaller
         var shizukuMissing by rememberSaveable { mutableStateOf(false) }
+        var rootMissing by rememberSaveable { mutableStateOf(false) }
         val trustExtension = remember { context.appGraph.trustExtension }
 
         if (shizukuMissing) {
@@ -380,6 +382,19 @@ data object SettingsAdvancedScreen : SearchableSettings {
                 },
             )
         }
+        if (rootMissing) {
+            val dismiss = { rootMissing = false }
+            AlertDialog(
+                onDismissRequest = dismiss,
+                title = { Text(text = stringResource(MR.strings.ext_installer_root)) },
+                text = { Text(text = stringResource(MR.strings.ext_installer_root_unavailable_dialog)) },
+                confirmButton = {
+                    TextButton(onClick = dismiss) {
+                        Text(text = stringResource(MR.strings.action_ok))
+                    }
+                },
+            )
+        }
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.label_extensions),
             preferenceItems = listOf(
@@ -397,13 +412,18 @@ data object SettingsAdvancedScreen : SearchableSettings {
                         .associateWith { stringResource(it.titleRes) },
                     title = stringResource(MR.strings.ext_installer_pref),
                     onValueChanged = {
-                        if (it == BasePreferences.ExtensionInstaller.SHIZUKU &&
-                            !context.isShizukuInstalled
-                        ) {
-                            shizukuMissing = true
-                            false
-                        } else {
-                            true
+                        when {
+                            it == BasePreferences.ExtensionInstaller.SHIZUKU &&
+                                !context.isShizukuInstalled -> {
+                                shizukuMissing = true
+                                false
+                            }
+                            it == BasePreferences.ExtensionInstaller.ROOT &&
+                                !withContext(Dispatchers.IO) { RootInstaller.isRootAvailable() } -> {
+                                rootMissing = true
+                                false
+                            }
+                            else -> true
                         }
                     },
                 ),
