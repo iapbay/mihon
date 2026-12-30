@@ -39,7 +39,6 @@ class SyncChaptersWithSource(
     private val updateManga: UpdateManga,
     private val getExcludedScanlators: GetExcludedScanlators,
     private val libraryPreferences: LibraryPreferences,
-    private val timeZoneContext: TimeZoneContext,
 ) {
 
     /**
@@ -61,7 +60,7 @@ class SyncChaptersWithSource(
             throw NoChaptersException()
         }
 
-        val timeZone = timeZoneContext.currentTimeZone()
+        val timeZone = TimeZoneContext.System.currentTimeZone()
         val nowInstant = Clock.System.now()
         val now = nowInstant.toLocalDateTime(timeZone)
 
@@ -70,8 +69,8 @@ class SyncChaptersWithSource(
             .mapIndexed { i, sChapter ->
                 Chapter.create()
                     .copyFromSChapter(sChapter)
-                    .copy(name = with(ChapterSanitizer) { sChapter.name.sanitize(manga.title) })
                     .copy(
+                        name = with(ChapterSanitizer) { sChapter.name.sanitize(manga.title) },
                         mangaId = manga.id,
                         sourceOrder = i.toLong(),
                         language = sChapter.language?.ifEmpty { null }?.lowercase() ?: manga.language,

@@ -104,8 +104,6 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
 
     @Inject private lateinit var notifier: LibraryUpdateNotifier
 
-    @Inject private lateinit var timeZoneContext: TimeZoneContext
-
     private var mangaToUpdate: List<LibraryManga> = mutableListOf()
 
     override suspend fun doWork(): Result {
@@ -185,7 +183,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
 
         val restrictions = libraryPreferences.autoUpdateMangaRestrictions.get()
         val skippedUpdates = mutableListOf<Pair<Manga, String?>>()
-        val today = Clock.System.now().toLocalDateTime(timeZoneContext.currentTimeZone()).date
+        val today = Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date
         val fetchWindowUpperBound = fetchInterval.getWindow(today).endInclusive
 
         mangaToUpdate = listToUpdate
@@ -256,7 +254,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
         // [MOD] 记录本次更新成功的漫画 ID，用于从已报错列表中移除
         val succeededMangaIds = CopyOnWriteArrayList<String>()
         val hasDownloads = AtomicBoolean(false)
-        val today = Clock.System.now().toLocalDateTime(timeZoneContext.currentTimeZone()).date
+        val today = Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date
         val fetchWindow = fetchInterval.getWindow(today)
         val updateDetails = libraryPreferences.autoUpdateMetadata.get()
 

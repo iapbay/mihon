@@ -628,7 +628,6 @@ class TrackDateSelectorViewModel(
     @Assisted private val trackerId: Long,
     @Assisted private val start: Boolean,
     @AppCoroutineScope private val appScope: CoroutineScope,
-    private val timeZoneContext: TimeZoneContext,
     trackerManager: TrackerManager,
 ) : ViewModel() {
 
@@ -644,7 +643,7 @@ class TrackDateSelectorViewModel(
     val needsTime: Boolean = tracker.keepsTimeOfReadingDates
 
     private val initial: LocalDateTime = run {
-        val timeZone = timeZoneContext.currentTimeZone()
+        val timeZone = TimeZoneContext.System.currentTimeZone()
         val current = (if (start) track.startDate else track.finishDate)?.toInstant(timeZone) ?: Clock.System.now()
         current.toLocalDateTime(timeZone)
     }
@@ -652,7 +651,7 @@ class TrackDateSelectorViewModel(
     val initialTime: LocalTime = initial.time
 
     fun getSelectableDates(): TrackSelectableDates {
-        val timeZone = timeZoneContext.currentTimeZone()
+        val timeZone = TimeZoneContext.System.currentTimeZone()
         return TrackSelectableDates(
             start = start,
             startDate = track.startDate?.toLocalDate(timeZone),
@@ -662,7 +661,7 @@ class TrackDateSelectorViewModel(
     }
 
     private fun getSelectableTimes(date: LocalDate): TrackSelectableTimes {
-        val timeZone = timeZoneContext.currentTimeZone()
+        val timeZone = TimeZoneContext.System.currentTimeZone()
         return TrackSelectableTimes(
             date = date,
             start = start,
@@ -845,6 +844,7 @@ class TrackerSearchViewModel(
     @Assisted private val trackerId: Long,
     @AppCoroutineScope private val appScope: CoroutineScope,
     trackerManager: TrackerManager,
+    getManga: GetManga,
 ) : ViewModel() {
 
     val state: StateFlow<TrackerSearchViewModel.State>
@@ -871,11 +871,16 @@ class TrackerSearchViewModel(
     init {
         // Run search on first launch
         if (initialQuery.isNotBlank()) {
-            trackingSearch(initialQuery)
+            viewModelScope.launch {
+                val trackers = getManga.await(mangaId)?.trackers.orEmpty()
+                val remoteId = trackers.entries.find { it.key.trackerId == trackerId }?.value
+                val isTracked = currentUrl != null
+                trackingSearch(initialQuery, remoteId.takeUnless { isTracked })
+            }
         }
     }
 
-    fun trackingSearch(query: String) {
+    fun trackingSearch(query: String, remoteId: String? = null) {
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
             // To show loading state
@@ -883,7 +888,9 @@ class TrackerSearchViewModel(
 
             val result = withContext(Dispatchers.IO) {
                 try {
-                    val results = tracker.search(query).distinctBy { it.remote_id }
+                    val results = remoteId?.let { findById(it) }.orEmpty()
+                        .ifEmpty { tracker.search(query) }
+                        .distinctBy { it.remote_id }
                     Result.success(results)
                 } catch (e: Throwable) {
                     if (e is CancellationException) throw e
@@ -896,6 +903,16 @@ class TrackerSearchViewModel(
                     selected = result.getOrNull()?.find { it.tracking_url == currentUrl },
                 )
             }
+        }
+    }
+
+    private suspend fun findById(remoteId: String): List<TrackSearch> {
+        return try {
+            tracker.search("id:$remoteId")
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            logcat(LogPriority.ERROR, e)
+            emptyList()
         }
     }
 
