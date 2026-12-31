@@ -45,7 +45,9 @@ import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import kotlin.math.roundToInt
 
 private enum class SliderState {
-    Previous, Neutral, Next
+    Previous,
+    Neutral,
+    Next,
 }
 
 /**
@@ -98,7 +100,6 @@ fun SpringLoadedPageSlider(
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         down.consume()
-                        
                         isDragging = true
                         dragOffset = 0f
                         currentState = SliderState.Neutral
@@ -184,4 +185,3 @@ private fun SpringLoadedPageSliderPreview() {
         }
     }
 }
-
