@@ -57,6 +57,7 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences.SpringLoadedSliderPosition
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.roundedfilled.PlayArrow
+
 private const val TAG = "SpringSlider"
 
 enum class SliderPreviewState {
@@ -534,7 +535,7 @@ private fun TriangleButton(
             .onGloballyPositioned { onBoundsChanged(it.boundsInRoot()) },
     ) {
         Icon(
-           imageVector = MaterialSymbols.RoundedFilled.PlayArrow,
+            imageVector = MaterialSymbols.RoundedFilled.PlayArrow,
             contentDescription = null,
             tint = color,
             modifier = Modifier

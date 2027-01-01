@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -167,9 +166,12 @@ internal fun ColumnScope.ReadingModePage(
                     },
                     label = { Text(stringResource(position.titleRes)) },
                 )
-                IconButton(
-                    onClick = { editingSliderPosition = position },
-                    modifier = Modifier.size(32.dp),
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .clickable { editingSliderPosition = position },
                 ) {
                     Icon(
                         imageVector = MaterialSymbols.Rounded.Settings,
