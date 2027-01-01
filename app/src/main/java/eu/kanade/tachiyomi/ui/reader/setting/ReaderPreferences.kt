@@ -504,7 +504,8 @@ class ReaderPreferences(
         isLandscape: Boolean,
     ) {
         private val orientationKey = if (isLandscape) "landscape" else "portrait"
-        private val keyPrefix = "pref_reader_spring_loaded_slider_percent_${orientationKey}_${position.name.lowercase()}"
+        private val keyPrefix =
+            "pref_reader_spring_loaded_slider_percent_${orientationKey}_${position.name.lowercase()}"
         private val oldKeyPrefix = "pref_reader_spring_loaded_slider_${orientationKey}_${position.name.lowercase()}"
 
         val defaultBottomOffset: Int = when {

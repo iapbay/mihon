@@ -207,7 +207,7 @@ internal fun ColumnScope.ReadingModePage(
         valueRange = 10..100,
         steps = 8,
         label = stringResource(MR.strings.pref_spring_loaded_slider_opacity),
-        valueString = "${springLoadedSliderOpacity}%",
+        valueString = "$springLoadedSliderOpacity%",
         onChange = { viewModel.preferences.springLoadedSliderOpacity.set(it) },
         pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         interactionSource = opacityInteraction,
@@ -443,194 +443,194 @@ private fun ColumnScope.SpringLoadedSliderSettingsPage(
             MR.strings.pref_spring_loaded_slider_right_swipe_offset
         }
 
-            val bottomOffsetRange = 0..100
-            val sideOffsetRange = 0..100
+        val bottomOffsetRange = 0..100
+        val sideOffsetRange = 0..100
 
-            val bottomOffsetInteraction = rememberSliderInteractionSource(
-                slider = ActiveSliderSetting.BottomOffset,
-                activeSlider = activeSlider,
-                onActiveChanged = { activeSlider = it },
-            )
-            SliderItem(
-                value = springLoadedSliderBottomOffset,
-                valueRange = bottomOffsetRange,
-                steps = 99,
-                label = stringResource(MR.strings.pref_spring_loaded_slider_bottom_offset),
-                valueString = "${springLoadedSliderBottomOffset}%",
-                onChange = { writeParam { bottomOffset.set(it) } },
-                pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                modifier = Modifier.graphicsLayer { alpha = sliderAlpha(ActiveSliderSetting.BottomOffset) },
-                onValueChangeFinished = {
-                    if (activeSlider == ActiveSliderSetting.BottomOffset) activeSlider = null
-                },
-                interactionSource = bottomOffsetInteraction,
-                titleTrailing = {
-                    ParamResetToggleButton(
-                        currentValue = springLoadedSliderBottomOffset,
-                        defaultValue = sliderPrefs.defaultBottomOffset,
-                        lastCustomValue = lastCustomValues[
-                            Triple(isLandscape, position, ActiveSliderSetting.BottomOffset),
-                        ],
-                        onToggle = {
-                            toggleParamDefault(
-                                param = ActiveSliderSetting.BottomOffset,
-                                currentValue = springLoadedSliderBottomOffset,
-                                defaultValue = sliderPrefs.defaultBottomOffset,
-                                setter = { bottomOffset.set(it) },
-                            )
-                        },
-                    )
-                },
-            )
+        val bottomOffsetInteraction = rememberSliderInteractionSource(
+            slider = ActiveSliderSetting.BottomOffset,
+            activeSlider = activeSlider,
+            onActiveChanged = { activeSlider = it },
+        )
+        SliderItem(
+            value = springLoadedSliderBottomOffset,
+            valueRange = bottomOffsetRange,
+            steps = 99,
+            label = stringResource(MR.strings.pref_spring_loaded_slider_bottom_offset),
+            valueString = "$springLoadedSliderBottomOffset%",
+            onChange = { writeParam { bottomOffset.set(it) } },
+            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            modifier = Modifier.graphicsLayer { alpha = sliderAlpha(ActiveSliderSetting.BottomOffset) },
+            onValueChangeFinished = {
+                if (activeSlider == ActiveSliderSetting.BottomOffset) activeSlider = null
+            },
+            interactionSource = bottomOffsetInteraction,
+            titleTrailing = {
+                ParamResetToggleButton(
+                    currentValue = springLoadedSliderBottomOffset,
+                    defaultValue = sliderPrefs.defaultBottomOffset,
+                    lastCustomValue = lastCustomValues[
+                        Triple(isLandscape, position, ActiveSliderSetting.BottomOffset),
+                    ],
+                    onToggle = {
+                        toggleParamDefault(
+                            param = ActiveSliderSetting.BottomOffset,
+                            currentValue = springLoadedSliderBottomOffset,
+                            defaultValue = sliderPrefs.defaultBottomOffset,
+                            setter = { bottomOffset.set(it) },
+                        )
+                    },
+                )
+            },
+        )
 
-            val sideOffsetInteraction = rememberSliderInteractionSource(
-                slider = ActiveSliderSetting.SideOffset,
-                activeSlider = activeSlider,
-                onActiveChanged = { activeSlider = it },
-            )
-            SliderItem(
-                value = springLoadedSliderSideOffset,
-                valueRange = sideOffsetRange,
-                steps = 99,
-                label = stringResource(sideOffsetLabelRes),
-                valueString = "${springLoadedSliderSideOffset}%",
-                onChange = { writeParam { sideOffset.set(it) } },
-                pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                modifier = Modifier.graphicsLayer { alpha = sliderAlpha(ActiveSliderSetting.SideOffset) },
-                onValueChangeFinished = {
-                    if (activeSlider == ActiveSliderSetting.SideOffset) activeSlider = null
-                },
-                interactionSource = sideOffsetInteraction,
-                titleTrailing = {
-                    ParamResetToggleButton(
-                        currentValue = springLoadedSliderSideOffset,
-                        defaultValue = sliderPrefs.defaultSideOffset,
-                        lastCustomValue = lastCustomValues[
-                            Triple(isLandscape, position, ActiveSliderSetting.SideOffset),
-                        ],
-                        onToggle = {
-                            toggleParamDefault(
-                                param = ActiveSliderSetting.SideOffset,
-                                currentValue = springLoadedSliderSideOffset,
-                                defaultValue = sliderPrefs.defaultSideOffset,
-                                setter = { sideOffset.set(it) },
-                            )
-                        },
-                    )
-                },
-            )
+        val sideOffsetInteraction = rememberSliderInteractionSource(
+            slider = ActiveSliderSetting.SideOffset,
+            activeSlider = activeSlider,
+            onActiveChanged = { activeSlider = it },
+        )
+        SliderItem(
+            value = springLoadedSliderSideOffset,
+            valueRange = sideOffsetRange,
+            steps = 99,
+            label = stringResource(sideOffsetLabelRes),
+            valueString = "$springLoadedSliderSideOffset%",
+            onChange = { writeParam { sideOffset.set(it) } },
+            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            modifier = Modifier.graphicsLayer { alpha = sliderAlpha(ActiveSliderSetting.SideOffset) },
+            onValueChangeFinished = {
+                if (activeSlider == ActiveSliderSetting.SideOffset) activeSlider = null
+            },
+            interactionSource = sideOffsetInteraction,
+            titleTrailing = {
+                ParamResetToggleButton(
+                    currentValue = springLoadedSliderSideOffset,
+                    defaultValue = sliderPrefs.defaultSideOffset,
+                    lastCustomValue = lastCustomValues[
+                        Triple(isLandscape, position, ActiveSliderSetting.SideOffset),
+                    ],
+                    onToggle = {
+                        toggleParamDefault(
+                            param = ActiveSliderSetting.SideOffset,
+                            currentValue = springLoadedSliderSideOffset,
+                            defaultValue = sliderPrefs.defaultSideOffset,
+                            setter = { sideOffset.set(it) },
+                        )
+                    },
+                )
+            },
+        )
 
-            val leftOffsetInteraction = rememberSliderInteractionSource(
-                slider = ActiveSliderSetting.LeftOffsetX,
-                activeSlider = activeSlider,
-                onActiveChanged = { activeSlider = it },
-            )
-            SliderItem(
-                value = springLoadedSliderLeftOffsetX,
-                valueRange = -100..100,
-                steps = 0,
-                label = stringResource(prevOffsetLabelRes),
-                valueString = "${springLoadedSliderLeftOffsetX}dp",
-                onChange = { writeParam { leftOffsetX.set(it) } },
-                pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                modifier = Modifier.graphicsLayer { alpha = sliderAlpha(ActiveSliderSetting.LeftOffsetX) },
-                onValueChangeFinished = {
-                    if (activeSlider == ActiveSliderSetting.LeftOffsetX) activeSlider = null
-                },
-                interactionSource = leftOffsetInteraction,
-                titleTrailing = {
-                    ParamResetToggleButton(
-                        currentValue = springLoadedSliderLeftOffsetX,
-                        defaultValue = ReaderPreferences.SLIDER_LEFT_OFFSET_X_DEFAULT,
-                        lastCustomValue = lastCustomValues[
-                            Triple(isLandscape, position, ActiveSliderSetting.LeftOffsetX),
-                        ],
-                        onToggle = {
-                            toggleParamDefault(
-                                param = ActiveSliderSetting.LeftOffsetX,
-                                currentValue = springLoadedSliderLeftOffsetX,
-                                defaultValue = ReaderPreferences.SLIDER_LEFT_OFFSET_X_DEFAULT,
-                                setter = { leftOffsetX.set(it) },
-                            )
-                        },
-                    )
-                },
-            )
+        val leftOffsetInteraction = rememberSliderInteractionSource(
+            slider = ActiveSliderSetting.LeftOffsetX,
+            activeSlider = activeSlider,
+            onActiveChanged = { activeSlider = it },
+        )
+        SliderItem(
+            value = springLoadedSliderLeftOffsetX,
+            valueRange = -100..100,
+            steps = 0,
+            label = stringResource(prevOffsetLabelRes),
+            valueString = "${springLoadedSliderLeftOffsetX}dp",
+            onChange = { writeParam { leftOffsetX.set(it) } },
+            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            modifier = Modifier.graphicsLayer { alpha = sliderAlpha(ActiveSliderSetting.LeftOffsetX) },
+            onValueChangeFinished = {
+                if (activeSlider == ActiveSliderSetting.LeftOffsetX) activeSlider = null
+            },
+            interactionSource = leftOffsetInteraction,
+            titleTrailing = {
+                ParamResetToggleButton(
+                    currentValue = springLoadedSliderLeftOffsetX,
+                    defaultValue = ReaderPreferences.SLIDER_LEFT_OFFSET_X_DEFAULT,
+                    lastCustomValue = lastCustomValues[
+                        Triple(isLandscape, position, ActiveSliderSetting.LeftOffsetX),
+                    ],
+                    onToggle = {
+                        toggleParamDefault(
+                            param = ActiveSliderSetting.LeftOffsetX,
+                            currentValue = springLoadedSliderLeftOffsetX,
+                            defaultValue = ReaderPreferences.SLIDER_LEFT_OFFSET_X_DEFAULT,
+                            setter = { leftOffsetX.set(it) },
+                        )
+                    },
+                )
+            },
+        )
 
-            val rightOffsetInteraction = rememberSliderInteractionSource(
-                slider = ActiveSliderSetting.RightOffsetX,
-                activeSlider = activeSlider,
-                onActiveChanged = { activeSlider = it },
-            )
-            SliderItem(
-                value = springLoadedSliderRightOffsetX,
-                valueRange = -100..100,
-                steps = 0,
-                label = stringResource(nextOffsetLabelRes),
-                valueString = "${springLoadedSliderRightOffsetX}dp",
-                onChange = { writeParam { rightOffsetX.set(it) } },
-                pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                modifier = Modifier.graphicsLayer { alpha = sliderAlpha(ActiveSliderSetting.RightOffsetX) },
-                onValueChangeFinished = {
-                    if (activeSlider == ActiveSliderSetting.RightOffsetX) activeSlider = null
-                },
-                interactionSource = rightOffsetInteraction,
-                titleTrailing = {
-                    ParamResetToggleButton(
-                        currentValue = springLoadedSliderRightOffsetX,
-                        defaultValue = ReaderPreferences.SLIDER_RIGHT_OFFSET_X_DEFAULT,
-                        lastCustomValue = lastCustomValues[
-                            Triple(isLandscape, position, ActiveSliderSetting.RightOffsetX),
-                        ],
-                        onToggle = {
-                            toggleParamDefault(
-                                param = ActiveSliderSetting.RightOffsetX,
-                                currentValue = springLoadedSliderRightOffsetX,
-                                defaultValue = ReaderPreferences.SLIDER_RIGHT_OFFSET_X_DEFAULT,
-                                setter = { rightOffsetX.set(it) },
-                            )
-                        },
-                    )
-                },
-            )
+        val rightOffsetInteraction = rememberSliderInteractionSource(
+            slider = ActiveSliderSetting.RightOffsetX,
+            activeSlider = activeSlider,
+            onActiveChanged = { activeSlider = it },
+        )
+        SliderItem(
+            value = springLoadedSliderRightOffsetX,
+            valueRange = -100..100,
+            steps = 0,
+            label = stringResource(nextOffsetLabelRes),
+            valueString = "${springLoadedSliderRightOffsetX}dp",
+            onChange = { writeParam { rightOffsetX.set(it) } },
+            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            modifier = Modifier.graphicsLayer { alpha = sliderAlpha(ActiveSliderSetting.RightOffsetX) },
+            onValueChangeFinished = {
+                if (activeSlider == ActiveSliderSetting.RightOffsetX) activeSlider = null
+            },
+            interactionSource = rightOffsetInteraction,
+            titleTrailing = {
+                ParamResetToggleButton(
+                    currentValue = springLoadedSliderRightOffsetX,
+                    defaultValue = ReaderPreferences.SLIDER_RIGHT_OFFSET_X_DEFAULT,
+                    lastCustomValue = lastCustomValues[
+                        Triple(isLandscape, position, ActiveSliderSetting.RightOffsetX),
+                    ],
+                    onToggle = {
+                        toggleParamDefault(
+                            param = ActiveSliderSetting.RightOffsetX,
+                            currentValue = springLoadedSliderRightOffsetX,
+                            defaultValue = ReaderPreferences.SLIDER_RIGHT_OFFSET_X_DEFAULT,
+                            setter = { rightOffsetX.set(it) },
+                        )
+                    },
+                )
+            },
+        )
 
-            val buttonSpacingInteraction = rememberSliderInteractionSource(
-                slider = ActiveSliderSetting.ButtonSpacing,
-                activeSlider = activeSlider,
-                onActiveChanged = { activeSlider = it },
-            )
-            SliderItem(
-                value = springLoadedSliderButtonSpacing,
-                valueRange = ReaderPreferences.SLIDER_BUTTON_SPACING_RANGE,
-                steps = 0,
-                label = stringResource(MR.strings.pref_spring_loaded_slider_button_spacing),
-                valueString = "${springLoadedSliderButtonSpacing}dp",
-                onChange = { writeParam { buttonSpacing.set(it) } },
-                pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                modifier = Modifier.graphicsLayer { alpha = sliderAlpha(ActiveSliderSetting.ButtonSpacing) },
-                onValueChangeFinished = {
-                    if (activeSlider == ActiveSliderSetting.ButtonSpacing) activeSlider = null
-                },
-                interactionSource = buttonSpacingInteraction,
-                titleTrailing = {
-                    ParamResetToggleButton(
-                        currentValue = springLoadedSliderButtonSpacing,
-                        defaultValue = ReaderPreferences.SLIDER_BUTTON_SPACING_DEFAULT,
-                        lastCustomValue = lastCustomValues[
-                            Triple(isLandscape, position, ActiveSliderSetting.ButtonSpacing),
-                        ],
-                        onToggle = {
-                            toggleParamDefault(
-                                param = ActiveSliderSetting.ButtonSpacing,
-                                currentValue = springLoadedSliderButtonSpacing,
-                                defaultValue = ReaderPreferences.SLIDER_BUTTON_SPACING_DEFAULT,
-                                setter = { buttonSpacing.set(it) },
-                            )
-                        },
-                    )
-                },
-            )
-        }
+        val buttonSpacingInteraction = rememberSliderInteractionSource(
+            slider = ActiveSliderSetting.ButtonSpacing,
+            activeSlider = activeSlider,
+            onActiveChanged = { activeSlider = it },
+        )
+        SliderItem(
+            value = springLoadedSliderButtonSpacing,
+            valueRange = ReaderPreferences.SLIDER_BUTTON_SPACING_RANGE,
+            steps = 0,
+            label = stringResource(MR.strings.pref_spring_loaded_slider_button_spacing),
+            valueString = "${springLoadedSliderButtonSpacing}dp",
+            onChange = { writeParam { buttonSpacing.set(it) } },
+            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            modifier = Modifier.graphicsLayer { alpha = sliderAlpha(ActiveSliderSetting.ButtonSpacing) },
+            onValueChangeFinished = {
+                if (activeSlider == ActiveSliderSetting.ButtonSpacing) activeSlider = null
+            },
+            interactionSource = buttonSpacingInteraction,
+            titleTrailing = {
+                ParamResetToggleButton(
+                    currentValue = springLoadedSliderButtonSpacing,
+                    defaultValue = ReaderPreferences.SLIDER_BUTTON_SPACING_DEFAULT,
+                    lastCustomValue = lastCustomValues[
+                        Triple(isLandscape, position, ActiveSliderSetting.ButtonSpacing),
+                    ],
+                    onToggle = {
+                        toggleParamDefault(
+                            param = ActiveSliderSetting.ButtonSpacing,
+                            currentValue = springLoadedSliderButtonSpacing,
+                            defaultValue = ReaderPreferences.SLIDER_BUTTON_SPACING_DEFAULT,
+                            setter = { buttonSpacing.set(it) },
+                        )
+                    },
+                )
+            },
+        )
+    }
 }
 
 @Composable

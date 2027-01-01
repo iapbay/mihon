@@ -134,9 +134,9 @@ private class ButtonBounds {
     }
 }
 
-private const val CapsuleAlpha = 0.04f
-private const val HighlightedCapsuleAlpha = 0.16f
-private const val LockedAlpha = 0.15f
+private const val CAPSULE_ALPHA = 0.04f
+private const val HIGHLIGHTED_CAPSULE_ALPHA = 0.16f
+private const val LOCKED_ALPHA = 0.15f
 
 @Composable
 fun SpringLoadedPageSlider(
@@ -200,7 +200,7 @@ fun SpringLoadedPageSlider(
     val isVertical = position != SpringLoadedSliderPosition.BOTTOM
     val opacityScale = (opacityPercent.coerceIn(10, 100) / 100f)
     val primaryColor = MaterialTheme.colorScheme.primary.copy(alpha = opacityScale)
-    val baseCapsuleAlpha = if (highlighted) HighlightedCapsuleAlpha else CapsuleAlpha
+    val baseCapsuleAlpha = if (highlighted) HIGHLIGHTED_CAPSULE_ALPHA else CAPSULE_ALPHA
     val capsuleColor = MaterialTheme.colorScheme.onSurface.copy(alpha = baseCapsuleAlpha * opacityScale)
 
     val bounds = computeSpringLoadedSliderBounds(
@@ -373,7 +373,7 @@ fun SpringLoadedPageSlider(
                 }
                 SliderMode.PrevActive, SliderMode.NextActive -> {
                     val activeDirection = if (effectiveMode == SliderMode.PrevActive) startDirection else endDirection
-                    val lockedColor = primaryColor.copy(alpha = primaryColor.alpha * LockedAlpha)
+                    val lockedColor = primaryColor.copy(alpha = primaryColor.alpha * LOCKED_ALPHA)
                     val startColor = if (effectiveLockedSlot == ButtonSlot.Start) lockedColor else primaryColor
                     val endColor = if (effectiveLockedSlot == ButtonSlot.End) lockedColor else primaryColor
                     val activeContent: @Composable () -> Unit = {

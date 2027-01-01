@@ -426,7 +426,7 @@ class ReaderActivity : BaseActivity() {
                 val showSpringLoadedSlider = isAdjustingSlider || isDraggingSliderPosition || (
                     springLoadedSlider && !state.menuVisible && !isSettingsDialogOpen
                     )
-              if (showSpringLoadedSlider) {
+                if (showSpringLoadedSlider) {
                     val activeSliderPosition = draggingSliderPosition
                         ?: sliderPreview?.position
                         ?: springLoadedSliderPosition
