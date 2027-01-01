@@ -150,36 +150,33 @@ internal fun ColumnScope.ReadingModePage(
     ) {
         ReaderPreferences.SpringLoadedSliderPosition.entries.forEach { position ->
             val selected = springLoadedSlider && springLoadedSliderPosition == position
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                FilterChip(
-                    selected = selected,
-                    onClick = {
-                        if (selected) {
-                            viewModel.preferences.springLoadedSlider.set(false)
-                        } else {
-                            viewModel.preferences.springLoadedSliderPosition.set(position)
-                            viewModel.preferences.springLoadedSlider.set(true)
-                        }
-                    },
-                    label = { Text(stringResource(position.titleRes)) },
-                )
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(28.dp)
-                        .clip(CircleShape)
-                        .clickable { editingSliderPosition = position },
-                ) {
-                    Icon(
-                        imageVector = MaterialSymbols.Rounded.Settings,
-                        contentDescription = stringResource(position.settingsTitleRes),
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
+            FilterChip(
+                selected = selected,
+                onClick = {
+                    if (selected) {
+                        viewModel.preferences.springLoadedSlider.set(false)
+                    } else {
+                        viewModel.preferences.springLoadedSliderPosition.set(position)
+                        viewModel.preferences.springLoadedSlider.set(true)
+                    }
+                },
+                label = { Text(stringResource(position.titleRes)) },
+                trailingIcon = {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .clickable { editingSliderPosition = position },
+                    ) {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.Settings,
+                            contentDescription = stringResource(position.settingsTitleRes),
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                },
+            )
         }
     }
     val springLoadedSliderSize by viewModel.preferences.springLoadedSliderSize.collectAsState()
