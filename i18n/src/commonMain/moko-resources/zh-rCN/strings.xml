@@ -912,4 +912,23 @@
     <string name="follow_language">跟随系统语言</string>
     <string name="time_24_hours">24小时</string>
     <string name="time_12_hours">12小时</string>
+    <string name="pref_spring_loaded_slider">弹性翻页滑块</string>
+    <string name="pref_spring_loaded_slider_position_bottom">底部横向</string>
+    <string name="pref_spring_loaded_slider_position_left">左侧竖向</string>
+    <string name="pref_spring_loaded_slider_position_right">右侧竖向</string>
+    <string name="pref_spring_loaded_slider_settings_bottom">底部横向设置</string>
+    <string name="pref_spring_loaded_slider_settings_left">左侧竖向设置</string>
+    <string name="pref_spring_loaded_slider_settings_right">右侧竖向设置</string>
+    <string name="pref_spring_loaded_slider_orientation_portrait">竖屏</string>
+    <string name="pref_spring_loaded_slider_orientation_landscape">横屏</string>
+    <string name="pref_spring_loaded_slider_bottom_offset">距底部高度</string>
+    <string name="pref_spring_loaded_slider_horizontal_position">左右位置</string>
+    <string name="pref_spring_loaded_slider_left_edge_distance">距左边缘距离</string>
+    <string name="pref_spring_loaded_slider_right_edge_distance">距右边缘距离</string>
+    <string name="pref_spring_loaded_slider_left_swipe_offset">左滑时位置偏移</string>
+    <string name="pref_spring_loaded_slider_right_swipe_offset">右滑时位置偏移</string>
+    <string name="pref_spring_loaded_slider_up_swipe_offset">上滑时位置偏移</string>
+    <string name="pref_spring_loaded_slider_down_swipe_offset">下滑时位置偏移</string>
+    <string name="pref_spring_loaded_slider_button_spacing">按钮间距</string>
+    <string name="pref_spring_loaded_slider_sync_vertical">左右侧竖向参数同步</string>
 </resources>

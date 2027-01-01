@@ -210,6 +210,68 @@ class ReaderPreferences(
 
     val springLoadedSlider: Preference<Boolean> = preferenceStore.getBoolean("pref_reader_spring_loaded_slider", false)
 
+    val springLoadedSliderPosition: Preference<SpringLoadedSliderPosition> = preferenceStore.getEnum(
+        "pref_reader_spring_loaded_slider_position",
+        SpringLoadedSliderPosition.BOTTOM,
+    )
+
+    val springLoadedSliderSyncVertical: Preference<Boolean> = preferenceStore.getBoolean(
+        "pref_reader_spring_loaded_slider_sync_vertical",
+        false,
+    )
+
+    private val springLoadedSliderPrefsMap:
+        Map<Pair<SpringLoadedSliderPosition, Boolean>, SpringLoadedSliderModePrefs> =
+        buildMap {
+            SpringLoadedSliderPosition.entries.forEach { position ->
+                listOf(false, true).forEach { isLandscape ->
+                    put(
+                        position to isLandscape,
+                        SpringLoadedSliderModePrefs(preferenceStore, position, isLandscape),
+                    )
+                }
+            }
+        }
+
+    fun springLoadedSliderPrefs(
+        position: SpringLoadedSliderPosition,
+        isLandscape: Boolean,
+    ): SpringLoadedSliderModePrefs {
+        return springLoadedSliderPrefsMap.getValue(position to isLandscape)
+    }
+
+    fun setSpringLoadedSliderParam(
+        position: SpringLoadedSliderPosition,
+        isLandscape: Boolean,
+        setter: SpringLoadedSliderModePrefs.() -> Unit,
+    ) {
+        if (springLoadedSliderSyncVertical.get() && position != SpringLoadedSliderPosition.BOTTOM) {
+            springLoadedSliderPrefs(SpringLoadedSliderPosition.LEFT, isLandscape).setter()
+            springLoadedSliderPrefs(SpringLoadedSliderPosition.RIGHT, isLandscape).setter()
+        } else {
+            springLoadedSliderPrefs(position, isLandscape).setter()
+        }
+    }
+
+    fun syncVerticalSpringLoadedSliderParams(
+        sourcePosition: SpringLoadedSliderPosition,
+        isLandscape: Boolean,
+    ) {
+        if (sourcePosition == SpringLoadedSliderPosition.BOTTOM) return
+        val source = springLoadedSliderPrefs(sourcePosition, isLandscape)
+        val targetPosition = if (sourcePosition == SpringLoadedSliderPosition.LEFT) {
+            SpringLoadedSliderPosition.RIGHT
+        } else {
+            SpringLoadedSliderPosition.LEFT
+        }
+        val target = springLoadedSliderPrefs(targetPosition, isLandscape)
+        target.bottomOffset.set(source.bottomOffset.get())
+        target.sideOffset.set(source.sideOffset.get())
+        target.leftOffsetX.set(source.leftOffsetX.get())
+        target.rightOffsetX.set(source.rightOffsetX.get())
+        target.buttonSpacing.set(source.buttonSpacing.get())
+    }
+
     // endregion
 
     // region WebGpu
@@ -402,9 +464,92 @@ class ReaderPreferences(
         WIDE(MR.strings.dual_page_view_wide),
     }
 
+    enum class SpringLoadedSliderPosition(
+        val titleRes: StringResource,
+        val settingsTitleRes: StringResource,
+    ) {
+        BOTTOM(
+            MR.strings.pref_spring_loaded_slider_position_bottom,
+            MR.strings.pref_spring_loaded_slider_settings_bottom,
+        ),
+        LEFT(
+            MR.strings.pref_spring_loaded_slider_position_left,
+            MR.strings.pref_spring_loaded_slider_settings_left,
+        ),
+        RIGHT(
+            MR.strings.pref_spring_loaded_slider_position_right,
+            MR.strings.pref_spring_loaded_slider_settings_right,
+        ),
+    }
+
+    class SpringLoadedSliderModePrefs(
+        preferenceStore: PreferenceStore,
+        position: SpringLoadedSliderPosition,
+        isLandscape: Boolean,
+    ) {
+        private val orientationKey = if (isLandscape) "landscape" else "portrait"
+        private val keyPrefix = "pref_reader_spring_loaded_slider_${orientationKey}_${position.name.lowercase()}"
+
+        val defaultBottomOffset: Int = when {
+            position == SpringLoadedSliderPosition.BOTTOM -> SLIDER_BOTTOM_OFFSET_DEFAULT
+            isLandscape -> SLIDER_VERTICAL_BOTTOM_OFFSET_LANDSCAPE_DEFAULT
+            else -> SLIDER_VERTICAL_BOTTOM_OFFSET_PORTRAIT_DEFAULT
+        }
+
+        val defaultSideOffset: Int = when {
+            position == SpringLoadedSliderPosition.BOTTOM -> SLIDER_BOTTOM_HORIZONTAL_CENTER
+            isLandscape -> SLIDER_VERTICAL_SIDE_OFFSET_LANDSCAPE_DEFAULT
+            else -> SLIDER_VERTICAL_SIDE_OFFSET_PORTRAIT_DEFAULT
+        }
+
+        val sideOffsetRange: IntRange = if (position == SpringLoadedSliderPosition.BOTTOM) {
+            SLIDER_BOTTOM_HORIZONTAL_RANGE
+        } else {
+            SLIDER_VERTICAL_SIDE_OFFSET_RANGE
+        }
+
+        val bottomOffset: Preference<Int> = preferenceStore.getInt(
+            "${keyPrefix}_bottom_offset",
+            defaultBottomOffset,
+        )
+
+        val sideOffset: Preference<Int> = preferenceStore.getInt(
+            "${keyPrefix}_side_offset",
+            defaultSideOffset,
+        )
+
+        val leftOffsetX: Preference<Int> = preferenceStore.getInt(
+            "${keyPrefix}_left_offset_x",
+            SLIDER_LEFT_OFFSET_X_DEFAULT,
+        )
+
+        val rightOffsetX: Preference<Int> = preferenceStore.getInt(
+            "${keyPrefix}_right_offset_x",
+            SLIDER_RIGHT_OFFSET_X_DEFAULT,
+        )
+
+        val buttonSpacing: Preference<Int> = preferenceStore.getInt(
+            "${keyPrefix}_button_spacing",
+            SLIDER_BUTTON_SPACING_DEFAULT,
+        )
+    }
+
     companion object {
         const val WEBTOON_PADDING_MIN = 0
         const val WEBTOON_PADDING_MAX = 25
+
+        const val SLIDER_BOTTOM_OFFSET_DEFAULT = 60
+        const val SLIDER_BOTTOM_HORIZONTAL_CENTER = 150
+        val SLIDER_BOTTOM_HORIZONTAL_RANGE = 0..300
+        const val SLIDER_VERTICAL_BOTTOM_OFFSET_PORTRAIT_DEFAULT = 126
+        const val SLIDER_VERTICAL_BOTTOM_OFFSET_LANDSCAPE_DEFAULT = 150
+        const val SLIDER_VERTICAL_SIDE_OFFSET_PORTRAIT_DEFAULT = 100
+        const val SLIDER_VERTICAL_SIDE_OFFSET_LANDSCAPE_DEFAULT = 40
+        val SLIDER_VERTICAL_SIDE_OFFSET_RANGE = 0..150
+        const val SLIDER_LEFT_OFFSET_X_DEFAULT = -10
+        const val SLIDER_RIGHT_OFFSET_X_DEFAULT = 10
+        const val SLIDER_BUTTON_SPACING_DEFAULT = 16
+        val SLIDER_BUTTON_SPACING_RANGE = 0..120
 
         const val MILLI_CONVERSION = 100
 

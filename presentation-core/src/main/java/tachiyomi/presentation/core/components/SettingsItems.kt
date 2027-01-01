@@ -1,6 +1,7 @@
 package tachiyomi.presentation.core.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -174,6 +175,10 @@ fun SliderItem(
     valueString: String = value.toString(),
     labelStyle: TextStyle = MaterialTheme.typography.bodyMedium,
     pillColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    modifier: Modifier = Modifier,
+    onValueChangeFinished: (() -> Unit)? = null,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    titleTrailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     BaseSliderItem(
         value = value,
@@ -184,10 +189,13 @@ fun SliderItem(
         onChange = onChange,
         titleStyle = labelStyle,
         pillColor = pillColor,
-        modifier = Modifier.padding(
+        modifier = modifier.padding(
             horizontal = SettingsItemsPaddings.Horizontal,
             vertical = SettingsItemsPaddings.Vertical,
         ),
+        onValueChangeFinished = onValueChangeFinished,
+        interactionSource = interactionSource,
+        titleTrailing = titleTrailing,
     )
 }
 
@@ -204,6 +212,9 @@ fun BaseSliderItem(
     titleStyle: TextStyle = MaterialTheme.typography.titleLarge,
     subtitleStyle: TextStyle = MaterialTheme.typography.bodySmall,
     pillColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    onValueChangeFinished: (() -> Unit)? = null,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    titleTrailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val haptic = LocalHapticFeedback.current
     Column(
@@ -217,10 +228,17 @@ fun BaseSliderItem(
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = titleStyle,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = title,
+                        style = titleStyle,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    titleTrailing?.invoke(this)
+                }
                 if (subtitle != null) {
                     Text(
                         text = subtitle,
@@ -244,6 +262,8 @@ fun BaseSliderItem(
             },
             valueRange = valueRange,
             steps = steps,
+            onValueChangeFinished = onValueChangeFinished,
+            interactionSource = interactionSource,
         )
     }
 }

@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -21,7 +22,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
@@ -61,6 +61,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.keepScreenOn
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.core.content.getSystemService
@@ -82,7 +83,9 @@ import eu.kanade.presentation.reader.ReaderPageIndicator
 import eu.kanade.presentation.reader.ReadingModeSelectDialog
 import eu.kanade.presentation.reader.appbars.ReaderAppBars
 import eu.kanade.presentation.reader.components.ChapterNavigatorType
+import eu.kanade.presentation.reader.components.SliderPreviewState
 import eu.kanade.presentation.reader.components.SpringLoadedPageSlider
+import eu.kanade.presentation.reader.components.SpringLoadedSliderPreview
 import eu.kanade.presentation.reader.settings.ReaderSettingsDialog
 import eu.kanade.presentation.util.LEGACY_STORAGE_PERMISSION
 import eu.kanade.presentation.util.hasLegacyStoragePermission
@@ -215,6 +218,16 @@ class ReaderActivity : BaseActivity() {
             val general by settingsViewModel.general.collectAsState()
             val showPageNumber by readerPreferences.showPageNumber.collectAsState()
             val springLoadedSlider by readerPreferences.springLoadedSlider.collectAsState()
+            val springLoadedSliderPosition by readerPreferences.springLoadedSliderPosition.collectAsState()
+            var sliderPreview by remember { mutableStateOf<SpringLoadedSliderPreview?>(null) }
+            val isAdjustingSlider = sliderPreview != null
+            val isSettingsDialogOpen = state.dialog is ReaderViewModel.Dialog.Settings
+            val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+            LaunchedEffect(isSettingsDialogOpen) {
+                if (!isSettingsDialogOpen) {
+                    sliderPreview = null
+                }
+            }
             val flashOnPageChange by readerPreferences.flashOnPageChange.collectAsState()
             val colorOverlayEnabled by readerPreferences.colorFilter.collectAsState()
             val colorOverlay by readerPreferences.colorFilterValue.collectAsState()
@@ -295,27 +308,14 @@ class ReaderActivity : BaseActivity() {
                     colorBlendMode = colorOverlayBlendMode,
                 )
 
-                if (!state.menuVisible && (springLoadedSlider || showPageNumber)) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                if (!state.menuVisible && !isAdjustingSlider && showPageNumber) {
+                    ReaderPageIndicator(
+                        currentPage = state.currentPage,
+                        totalPages = state.totalPages,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .navigationBarsPadding(),
-                    ) {
-                        if (springLoadedSlider) {
-                            SpringLoadedPageSlider(
-                                onPreviousPage = { keyViewer?.moveBackward() },
-                                onNextPage = { keyViewer?.moveForward() },
-                            )
-                        }
-                        if (showPageNumber) {
-                            ReaderPageIndicator(
-                                currentPage = state.currentPage,
-                                totalPages = state.totalPages,
-                            )
-                        }
-                    }
+                    )
                 }
 
                 if (flashOnPageChange) {
@@ -324,7 +324,45 @@ class ReaderActivity : BaseActivity() {
 
                 ReaderNavigationOverlay(state = navigationOverlayState)
 
-                AppBars(state = state)
+                AppBars(state = state, forceHide = isAdjustingSlider)
+
+                val showSpringLoadedSlider = isAdjustingSlider || (
+                    springLoadedSlider && !state.menuVisible && !isSettingsDialogOpen
+                    )
+                if (showSpringLoadedSlider) {
+                    val activeSliderPosition = sliderPreview?.position ?: springLoadedSliderPosition
+                    val activePreviewState = sliderPreview?.state ?: SliderPreviewState.NONE
+                    key(activeSliderPosition, isLandscape) {
+                        val sliderPrefs = remember(activeSliderPosition, isLandscape) {
+                            readerPreferences.springLoadedSliderPrefs(activeSliderPosition, isLandscape)
+                        }
+                        val springLoadedSliderBottomOffset by sliderPrefs.bottomOffset.collectAsState()
+                        val springLoadedSliderSideOffset by sliderPrefs.sideOffset.collectAsState()
+                        val springLoadedSliderLeftOffsetX by sliderPrefs.leftOffsetX.collectAsState()
+                        val springLoadedSliderRightOffsetX by sliderPrefs.rightOffsetX.collectAsState()
+                        val springLoadedSliderButtonSpacing by sliderPrefs.buttonSpacing.collectAsState()
+
+                        val sliderAlignment = when (activeSliderPosition) {
+                            ReaderPreferences.SpringLoadedSliderPosition.BOTTOM -> Alignment.BottomCenter
+                            ReaderPreferences.SpringLoadedSliderPosition.LEFT -> Alignment.BottomStart
+                            ReaderPreferences.SpringLoadedSliderPosition.RIGHT -> Alignment.BottomEnd
+                        }
+                        SpringLoadedPageSlider(
+                            onPreviousPage = { keyViewer?.moveBackward() },
+                            onNextPage = { keyViewer?.moveForward() },
+                            position = activeSliderPosition,
+                            bottomOffsetDp = springLoadedSliderBottomOffset,
+                            sideOffsetDp = springLoadedSliderSideOffset,
+                            leftOffsetXDp = springLoadedSliderLeftOffsetX,
+                            rightOffsetXDp = springLoadedSliderRightOffsetX,
+                            buttonSpacingDp = springLoadedSliderButtonSpacing,
+                            previewState = activePreviewState,
+                            modifier = Modifier
+                                .align(sliderAlignment)
+                                .navigationBarsPadding(),
+                        )
+                    }
+                }
             }
 
             if (state.isLoadingAdjacentChapter) {
@@ -347,10 +385,14 @@ class ReaderActivity : BaseActivity() {
             when (val dialog = state.dialog) {
                 is ReaderViewModel.Dialog.Settings -> {
                     ReaderSettingsDialog(
-                        onDismissRequest = onDismissRequest,
+                        onDismissRequest = {
+                            sliderPreview = null
+                            onDismissRequest()
+                        },
                         onShowMenus = { setMenuVisibility(true) },
                         onHideMenus = { setMenuVisibility(false) },
                         viewModel = settingsViewModel,
+                        onPreviewChanged = { sliderPreview = it },
                     )
                 }
                 is ReaderViewModel.Dialog.ReadingModeSelect -> {
@@ -690,7 +732,7 @@ class ReaderActivity : BaseActivity() {
     }
 
     @Composable
-    fun AppBars(state: ReaderViewModel.State) {
+    fun AppBars(state: ReaderViewModel.State, forceHide: Boolean = false) {
         val isHttpSource = state.source is HttpSource
         val readingMode = ReadingMode.fromPreference(viewModel.getMangaReadingMode())
 
@@ -706,7 +748,7 @@ class ReaderActivity : BaseActivity() {
         val autoScroll by readerPreferences.autoScroll.collectAsState()
 
         ReaderAppBars(
-            visible = state.menuVisible,
+            visible = state.menuVisible && !forceHide,
 
             mangaTitle = state.manga?.title,
             chapterTitle = state.currentChapter?.chapter?.name,

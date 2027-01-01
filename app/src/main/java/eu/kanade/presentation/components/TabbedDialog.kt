@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +23,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
 import kotlinx.coroutines.launch
@@ -44,20 +47,25 @@ fun TabbedDialog(
     modifier: Modifier = Modifier,
     tabOverflowMenuContent: (@Composable ColumnScope.(() -> Unit) -> Unit)? = null,
     pagerState: PagerState = rememberPagerState { tabTitles.size },
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    scrimColor: Color = BottomSheetDefaults.ScrimColor,
+    tabBarAlpha: Float = 1f,
     content: @Composable (Int) -> Unit,
 ) {
     AdaptiveSheet(
         modifier = modifier,
         onDismissRequest = onDismissRequest,
+        containerColor = containerColor,
+        scrimColor = scrimColor,
     ) {
         val scope = rememberCoroutineScope()
 
         Column {
-            Row {
+            Row(modifier = Modifier.graphicsLayer { alpha = tabBarAlpha }) {
                 PrimaryTabRow(
                     modifier = Modifier.weight(1f),
                     selectedTabIndex = pagerState.currentPage,
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    containerColor = containerColor,
                 ) {
                     tabTitles.fastForEachIndexed { index, tab ->
                         Tab(
