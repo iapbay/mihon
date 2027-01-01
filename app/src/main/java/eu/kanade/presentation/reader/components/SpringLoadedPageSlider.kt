@@ -1,21 +1,31 @@
 package eu.kanade.presentation.reader.components
 
 import android.util.Log
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -27,15 +37,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -44,7 +55,8 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences.SpringLoadedSliderPosition
-
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 private const val TAG = "SpringSlider"
 
 enum class SliderPreviewState {
@@ -58,6 +70,40 @@ data class SpringLoadedSliderPreview(
     val position: SpringLoadedSliderPosition,
     val state: SliderPreviewState,
 )
+
+data class SpringLoadedSliderBounds(
+    val maxBottomOffsetDp: Float,
+    val maxSideOffsetDp: Float,
+)
+
+fun computeSpringLoadedSliderBounds(
+    position: SpringLoadedSliderPosition,
+    buttonSpacingDp: Int,
+    buttonSizeDp: Int = ReaderPreferences.SpringLoadedSliderSize.MEDIUM.buttonSizeDp,
+    containerWidthDp: Float,
+    containerHeightDp: Float,
+    topSafeInsetDp: Float,
+    bottomSafeInsetDp: Float,
+): SpringLoadedSliderBounds {
+    val spacing = buttonSpacingDp.coerceIn(ReaderPreferences.SLIDER_BUTTON_SPACING_RANGE).toFloat()
+    val btnSize = buttonSizeDp.toFloat()
+    val isVertical = position != SpringLoadedSliderPosition.BOTTOM
+    val sliderWidthDp = if (isVertical) btnSize else btnSize * 2f + spacing
+    val sliderHeightDp = if (isVertical) btnSize * 2f + spacing else btnSize
+
+    val maxBottomOffsetDp = (containerHeightDp - topSafeInsetDp - bottomSafeInsetDp - sliderHeightDp)
+        .coerceAtLeast(0f)
+    val maxSideOffsetDp = if (isVertical) {
+        (containerWidthDp / 2f - sliderWidthDp).coerceAtLeast(0f)
+    } else {
+        (containerWidthDp - sliderWidthDp).coerceAtLeast(0f)
+    }
+
+    return SpringLoadedSliderBounds(
+        maxBottomOffsetDp = maxBottomOffsetDp,
+        maxSideOffsetDp = maxSideOffsetDp,
+    )
+}
 
 private enum class SliderMode {
     Static,
@@ -87,9 +133,8 @@ private class ButtonBounds {
     }
 }
 
-private val ButtonSize = 44.dp
-private val IconSize = 22.dp
 private const val CapsuleAlpha = 0.04f
+private const val HighlightedCapsuleAlpha = 0.16f
 private const val LockedAlpha = 0.15f
 
 @Composable
@@ -98,18 +143,28 @@ fun SpringLoadedPageSlider(
     onNextPage: () -> Unit,
     modifier: Modifier = Modifier,
     position: SpringLoadedSliderPosition = SpringLoadedSliderPosition.BOTTOM,
-    bottomOffsetDp: Int = ReaderPreferences.SLIDER_BOTTOM_OFFSET_DEFAULT,
-    sideOffsetDp: Int = ReaderPreferences.SLIDER_BOTTOM_HORIZONTAL_CENTER,
+    bottomOffsetPercent: Int = 10,
+    sideOffsetPercent: Int = 50,
     leftOffsetXDp: Int = ReaderPreferences.SLIDER_LEFT_OFFSET_X_DEFAULT,
     rightOffsetXDp: Int = ReaderPreferences.SLIDER_RIGHT_OFFSET_X_DEFAULT,
     buttonSpacingDp: Int = ReaderPreferences.SLIDER_BUTTON_SPACING_DEFAULT,
+    buttonSizeDp: Int = ReaderPreferences.SpringLoadedSliderSize.MEDIUM.buttonSizeDp,
+    iconSizeDp: Int = ReaderPreferences.SpringLoadedSliderSize.MEDIUM.iconSizeDp,
+    opacityPercent: Int = 100,
     previewState: SliderPreviewState = SliderPreviewState.NONE,
+    highlighted: Boolean = false,
+    interactive: Boolean = true,
+    containerWidthDp: Float = 0f,
+    containerHeightDp: Float = 0f,
+    topSafeInsetDp: Float = 0f,
+    bottomSafeInsetDp: Float = 0f,
 ) {
     val haptic = LocalHapticFeedback.current
     val currentOnPreviousPage by rememberUpdatedState(onPreviousPage)
     val currentOnNextPage by rememberUpdatedState(onNextPage)
     val currentPosition by rememberUpdatedState(position)
     val currentPreviewState by rememberUpdatedState(previewState)
+    val currentInteractive by rememberUpdatedState(interactive)
 
     var mode by remember { mutableStateOf(SliderMode.Static) }
     var lockedSlot by remember { mutableStateOf<ButtonSlot?>(null) }
@@ -142,25 +197,40 @@ fun SpringLoadedPageSlider(
     }
 
     val isVertical = position != SpringLoadedSliderPosition.BOTTOM
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val capsuleColor = MaterialTheme.colorScheme.onSurface.copy(alpha = CapsuleAlpha)
+    val opacityScale = (opacityPercent.coerceIn(10, 100) / 100f)
+    val primaryColor = MaterialTheme.colorScheme.primary.copy(alpha = opacityScale)
+    val baseCapsuleAlpha = if (highlighted) HighlightedCapsuleAlpha else CapsuleAlpha
+    val capsuleColor = MaterialTheme.colorScheme.onSurface.copy(alpha = baseCapsuleAlpha * opacityScale)
 
-    val bottomBaseOffsetX = (sideOffsetDp - ReaderPreferences.SLIDER_BOTTOM_HORIZONTAL_CENTER).dp
+    val bounds = computeSpringLoadedSliderBounds(
+        position = position,
+        buttonSpacingDp = buttonSpacingDp,
+        buttonSizeDp = buttonSizeDp,
+        containerWidthDp = containerWidthDp,
+        containerHeightDp = containerHeightDp,
+        topSafeInsetDp = topSafeInsetDp,
+        bottomSafeInsetDp = bottomSafeInsetDp,
+    )
+
+    val actualBottomOffsetDp = bounds.maxBottomOffsetDp * (bottomOffsetPercent.coerceIn(0, 100) / 100f)
+    val actualSideOffsetDp = bounds.maxSideOffsetDp * (sideOffsetPercent.coerceIn(0, 100) / 100f)
+    val bottomBaseOffsetX = ((sideOffsetPercent.coerceIn(0, 100) / 100f) - 0.5f) * bounds.maxSideOffsetDp
+
     val offsetX = when (position) {
         SpringLoadedSliderPosition.BOTTOM -> when (effectiveMode) {
-            SliderMode.Static -> bottomBaseOffsetX
-            SliderMode.PrevActive -> bottomBaseOffsetX + leftOffsetXDp.dp
-            SliderMode.NextActive -> bottomBaseOffsetX + rightOffsetXDp.dp
+            SliderMode.Static -> bottomBaseOffsetX.dp
+            SliderMode.PrevActive -> (bottomBaseOffsetX + leftOffsetXDp).dp
+            SliderMode.NextActive -> (bottomBaseOffsetX + rightOffsetXDp).dp
         }
-        SpringLoadedSliderPosition.LEFT -> sideOffsetDp.dp
-        SpringLoadedSliderPosition.RIGHT -> (-sideOffsetDp).dp
+        SpringLoadedSliderPosition.LEFT -> actualSideOffsetDp.dp
+        SpringLoadedSliderPosition.RIGHT -> (-actualSideOffsetDp).dp
     }
     val offsetY = when (position) {
-        SpringLoadedSliderPosition.BOTTOM -> (-bottomOffsetDp).dp
+        SpringLoadedSliderPosition.BOTTOM -> (-actualBottomOffsetDp).dp
         SpringLoadedSliderPosition.LEFT, SpringLoadedSliderPosition.RIGHT -> when (effectiveMode) {
-            SliderMode.Static -> (-bottomOffsetDp).dp
-            SliderMode.PrevActive -> (-bottomOffsetDp + leftOffsetXDp).dp
-            SliderMode.NextActive -> (-bottomOffsetDp + rightOffsetXDp).dp
+            SliderMode.Static -> (-actualBottomOffsetDp).dp
+            SliderMode.PrevActive -> (-actualBottomOffsetDp + leftOffsetXDp).dp
+            SliderMode.NextActive -> (-actualBottomOffsetDp + rightOffsetXDp).dp
         }
     }
 
@@ -173,40 +243,27 @@ fun SpringLoadedPageSlider(
             if (isDown) Log.d(TAG, "Down ignored: containerCoords is detached")
             return
         }
-        val bounds = currentButtonBounds
+        val currentBounds = currentButtonBounds
         val rootPoint = coords.localToRoot(localPosition)
 
-        if (isDown) {
-            Log.d(
-                TAG,
-                "Down pos=$currentPosition mode=$mode local=$localPosition root=$rootPoint " +
-                    "start=${bounds.start} end=${bounds.end}",
-            )
-        }
-
         val hitSlot = when {
-            bounds.start != Rect.Zero && bounds.start.contains(rootPoint) -> ButtonSlot.Start
-            bounds.end != Rect.Zero && bounds.end.contains(rootPoint) -> ButtonSlot.End
+            currentBounds.start != Rect.Zero && currentBounds.start.contains(rootPoint) -> ButtonSlot.Start
+            currentBounds.end != Rect.Zero && currentBounds.end.contains(rootPoint) -> ButtonSlot.End
             else -> null
         } ?: return
 
-        Log.d(TAG, "Hit slot=$hitSlot mode=$mode locked=$lockedSlot")
-
         when (mode) {
             SliderMode.Static -> {
-                // Clear stale bounds from Static before the active 2-button layout reports its new rects
-                bounds.clear()
+                currentBounds.clear()
                 lockedSlot = hitSlot
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 when (hitSlot) {
                     ButtonSlot.Start -> {
                         mode = SliderMode.PrevActive
-                        Log.d(TAG, "Trigger previousPage (initial)")
                         currentOnPreviousPage()
                     }
                     ButtonSlot.End -> {
                         mode = SliderMode.NextActive
-                        Log.d(TAG, "Trigger nextPage (initial)")
                         currentOnNextPage()
                     }
                 }
@@ -215,7 +272,6 @@ fun SpringLoadedPageSlider(
                 if (hitSlot != lockedSlot) {
                     lockedSlot = hitSlot
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    Log.d(TAG, "Trigger previousPage (repeat)")
                     currentOnPreviousPage()
                 }
             }
@@ -223,16 +279,49 @@ fun SpringLoadedPageSlider(
                 if (hitSlot != lockedSlot) {
                     lockedSlot = hitSlot
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    Log.d(TAG, "Trigger nextPage (repeat)")
                     currentOnNextPage()
                 }
             }
         }
     }
 
-    // Keep physical left and right positions consistent even in RTL locales
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         val gestureExclusionModifier = if (isVertical) Modifier.systemGestureExclusion() else Modifier
+        val highlightBorderModifier = if (highlighted) {
+            Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f), CircleShape)
+        } else {
+            Modifier
+        }
+        val touchModifier = if (interactive) {
+            Modifier.pointerInput(position) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    if (!currentInteractive || currentPreviewState != SliderPreviewState.NONE) return@awaitEachGesture
+                    down.consume()
+
+                    try {
+                        handlePointerAt(down.position, isDown = true)
+                        do {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id }
+                            event.changes.forEach { it.consume() }
+                            if (change == null || !change.pressed) break
+
+                            handlePointerAt(change.position)
+                        } while (event.changes.any { it.pressed })
+                    } finally {
+                        if (mode != SliderMode.Static) {
+                            currentButtonBounds.clear()
+                            mode = SliderMode.Static
+                        }
+                        lockedSlot = null
+                    }
+                }
+            }
+        } else {
+            Modifier
+        }
+
         Box(
             contentAlignment = Alignment.Center,
             modifier = modifier
@@ -240,34 +329,9 @@ fun SpringLoadedPageSlider(
                 .then(gestureExclusionModifier)
                 .clip(CircleShape)
                 .background(capsuleColor)
+                .then(highlightBorderModifier)
                 .onGloballyPositioned { containerCoords = it }
-                .pointerInput(position) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        if (currentPreviewState != SliderPreviewState.NONE) return@awaitEachGesture
-                        down.consume()
-
-                        try {
-                            handlePointerAt(down.position, isDown = true)
-                            do {
-                                val event = awaitPointerEvent()
-                                val change = event.changes.firstOrNull { it.id == down.id }
-                                // Consume all pointer events so touches never leak through to the reader viewer
-                                event.changes.forEach { it.consume() }
-                                if (change == null || !change.pressed) break
-
-                                handlePointerAt(change.position)
-                            } while (event.changes.any { it.pressed })
-                        } finally {
-                            // Only clear bounds when leaving an active layout so Static keeps its valid rects
-                            if (mode != SliderMode.Static) {
-                                currentButtonBounds.clear()
-                                mode = SliderMode.Static
-                            }
-                            lockedSlot = null
-                        }
-                    }
-                },
+                .then(touchModifier),
         ) {
             val startDirection = if (isVertical) TriangleDirection.Up else TriangleDirection.Left
             val endDirection = if (isVertical) TriangleDirection.Down else TriangleDirection.Right
@@ -278,11 +342,15 @@ fun SpringLoadedPageSlider(
                         TriangleButton(
                             direction = startDirection,
                             color = primaryColor,
+                            buttonSizeDp = buttonSizeDp,
+                            iconSizeDp = iconSizeDp,
                             onBoundsChanged = { buttonBounds.start = it },
                         )
                         TriangleButton(
                             direction = endDirection,
                             color = primaryColor,
+                            buttonSizeDp = buttonSizeDp,
+                            iconSizeDp = iconSizeDp,
                             onBoundsChanged = { buttonBounds.end = it },
                         )
                     }
@@ -304,25 +372,22 @@ fun SpringLoadedPageSlider(
                 }
                 SliderMode.PrevActive, SliderMode.NextActive -> {
                     val activeDirection = if (effectiveMode == SliderMode.PrevActive) startDirection else endDirection
-                    val startColor = if (effectiveLockedSlot == ButtonSlot.Start) {
-                        primaryColor.copy(alpha = LockedAlpha)
-                    } else {
-                        primaryColor
-                    }
-                    val endColor = if (effectiveLockedSlot == ButtonSlot.End) {
-                        primaryColor.copy(alpha = LockedAlpha)
-                    } else {
-                        primaryColor
-                    }
+                    val lockedColor = primaryColor.copy(alpha = primaryColor.alpha * LockedAlpha)
+                    val startColor = if (effectiveLockedSlot == ButtonSlot.Start) lockedColor else primaryColor
+                    val endColor = if (effectiveLockedSlot == ButtonSlot.End) lockedColor else primaryColor
                     val activeContent: @Composable () -> Unit = {
                         TriangleButton(
                             direction = activeDirection,
                             color = startColor,
+                            buttonSizeDp = buttonSizeDp,
+                            iconSizeDp = iconSizeDp,
                             onBoundsChanged = { buttonBounds.start = it },
                         )
                         TriangleButton(
                             direction = activeDirection,
                             color = endColor,
+                            buttonSizeDp = buttonSizeDp,
+                            iconSizeDp = iconSizeDp,
                             onBoundsChanged = { buttonBounds.end = it },
                         )
                     }
@@ -348,45 +413,134 @@ fun SpringLoadedPageSlider(
 }
 
 @Composable
+fun SpringLoadedSliderHalfScreenGuide(
+    position: SpringLoadedSliderPosition,
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    if (position == SpringLoadedSliderPosition.BOTTOM) return
+    val alignment = if (position == SpringLoadedSliderPosition.LEFT) {
+        Alignment.CenterStart
+    } else {
+        Alignment.CenterEnd
+    }
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Box(modifier = modifier.fillMaxSize()) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .align(alignment)
+                    .fillMaxWidth(0.5f)
+                    .fillMaxHeight()
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f))
+                    .border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                    ),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f),
+                ) {
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SpringLoadedSliderDragOverlay(
+    position: SpringLoadedSliderPosition,
+    doneText: String,
+    bottomHintText: String,
+    onDragDeltaDp: (dxDp: Float, dyDp: Float) -> Unit,
+    onDragFinished: () -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val currentOnDragDeltaDp by rememberUpdatedState(onDragDeltaDp)
+    val currentOnDragFinished by rememberUpdatedState(onDragFinished)
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .pointerInput(position) {
+                detectDragGestures(
+                    onDragEnd = { currentOnDragFinished() },
+                    onDragCancel = { currentOnDragFinished() },
+                ) { change, dragAmount ->
+                    change.consume()
+                    val dxDp = with(density) { dragAmount.x.toDp().value }
+                    val dyDp = with(density) { dragAmount.y.toDp().value }
+                    currentOnDragDeltaDp(dxDp, dyDp)
+                }
+            },
+    ) {
+        if (position == SpringLoadedSliderPosition.BOTTOM) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 16.dp),
+            ) {
+                Text(
+                    text = bottomHintText,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                )
+            }
+        }
+
+        Button(
+            onClick = onDone,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(top = 16.dp),
+        ) {
+            Text(text = doneText)
+        }
+    }
+}
+
+@Composable
 private fun TriangleButton(
     direction: TriangleDirection,
     color: Color,
+    buttonSizeDp: Int,
+    iconSizeDp: Int,
     onBoundsChanged: (Rect) -> Unit,
 ) {
+    val rotation = when (direction) {
+        TriangleDirection.Right -> 0f
+        TriangleDirection.Down -> 90f
+        TriangleDirection.Left -> 180f
+        TriangleDirection.Up -> -90f
+    }
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(ButtonSize)
+            .size(buttonSizeDp.dp)
             .onGloballyPositioned { onBoundsChanged(it.boundsInRoot()) },
     ) {
-        Canvas(modifier = Modifier.size(IconSize)) {
-            val path = Path().apply {
-                when (direction) {
-                    TriangleDirection.Left -> {
-                        moveTo(size.width * 0.15f, size.height * 0.5f)
-                        lineTo(size.width * 0.85f, size.height * 0.1f)
-                        lineTo(size.width * 0.85f, size.height * 0.9f)
-                    }
-                    TriangleDirection.Right -> {
-                        moveTo(size.width * 0.85f, size.height * 0.5f)
-                        lineTo(size.width * 0.15f, size.height * 0.1f)
-                        lineTo(size.width * 0.15f, size.height * 0.9f)
-                    }
-                    TriangleDirection.Up -> {
-                        moveTo(size.width * 0.5f, size.height * 0.15f)
-                        lineTo(size.width * 0.1f, size.height * 0.85f)
-                        lineTo(size.width * 0.9f, size.height * 0.85f)
-                    }
-                    TriangleDirection.Down -> {
-                        moveTo(size.width * 0.5f, size.height * 0.85f)
-                        lineTo(size.width * 0.1f, size.height * 0.15f)
-                        lineTo(size.width * 0.9f, size.height * 0.15f)
-                    }
-                }
-                close()
-            }
-            drawPath(path = path, color = color)
-        }
+        Icon(
+           imageVector = MaterialSymbols.RoundedFilled.PlayArrow,
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier
+                .size(iconSizeDp.dp)
+                .rotate(rotation),
+        )
     }
 }
 

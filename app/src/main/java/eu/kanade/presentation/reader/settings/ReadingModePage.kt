@@ -11,11 +11,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,6 +53,7 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import eu.kanade.tachiyomi.ui.reader.viewer.webgpu.WebGpuViewerSettings
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.ArrowBack
+import mihon.icons.materialsymbols.rounded.DragHandle
 import mihon.icons.materialsymbols.rounded.Refresh
 import mihon.icons.materialsymbols.rounded.Settings
 import tachiyomi.i18n.MR
@@ -58,6 +63,7 @@ import tachiyomi.presentation.core.components.SettingsChipRow
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
 import tachiyomi.presentation.core.components.SliderItem
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
+import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.secondaryItemAlpha
@@ -67,9 +73,18 @@ import java.text.NumberFormat
 internal fun ColumnScope.ReadingModePage(
     viewModel: ReaderSettingsViewModel,
     onPreviewChanged: (SpringLoadedSliderPreview?) -> Unit = {},
+    initialSliderPosition: ReaderPreferences.SpringLoadedSliderPosition? = null,
+    onInitialSliderPositionConsumed: () -> Unit = {},
+    onStartDragPosition: (ReaderPreferences.SpringLoadedSliderPosition) -> Unit = {},
 ) {
     var editingSliderPosition by remember {
-        mutableStateOf<ReaderPreferences.SpringLoadedSliderPosition?>(null)
+        mutableStateOf(initialSliderPosition)
+    }
+    LaunchedEffect(initialSliderPosition) {
+        if (initialSliderPosition != null) {
+            editingSliderPosition = initialSliderPosition
+            onInitialSliderPositionConsumed()
+        }
     }
 
     val currentEditingPosition = editingSliderPosition
@@ -79,6 +94,7 @@ internal fun ColumnScope.ReadingModePage(
             position = currentEditingPosition,
             onBack = { editingSliderPosition = null },
             onPreviewChanged = onPreviewChanged,
+            onStartDragPosition = { onStartDragPosition(currentEditingPosition) },
         )
         return
     }
@@ -121,22 +137,23 @@ internal fun ColumnScope.ReadingModePage(
     val springLoadedSlider by viewModel.preferences.springLoadedSlider.collectAsState()
     val springLoadedSliderPosition by viewModel.preferences.springLoadedSliderPosition.collectAsState()
     HeadingItem(MR.strings.pref_spring_loaded_slider)
-    Column(
+    FlowRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(
                 start = SettingsItemsPaddings.Horizontal,
+                top = 0.dp,
                 end = SettingsItemsPaddings.Horizontal,
                 bottom = SettingsItemsPaddings.Vertical,
             ),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         ReaderPreferences.SpringLoadedSliderPosition.entries.forEach { position ->
             val selected = springLoadedSlider && springLoadedSliderPosition == position
             Row(
-                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 FilterChip(
                     selected = selected,
@@ -152,17 +169,50 @@ internal fun ColumnScope.ReadingModePage(
                 )
                 IconButton(
                     onClick = { editingSliderPosition = position },
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.size(32.dp),
                 ) {
                     Icon(
                         imageVector = MaterialSymbols.Rounded.Settings,
                         contentDescription = stringResource(position.settingsTitleRes),
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }
         }
     }
+    val springLoadedSliderSize by viewModel.preferences.springLoadedSliderSize.collectAsState()
+    SettingsChipRow(MR.strings.pref_spring_loaded_slider_size) {
+        ReaderPreferences.SpringLoadedSliderSize.entries.forEach { size ->
+            FilterChip(
+                selected = springLoadedSliderSize == size,
+                onClick = { viewModel.preferences.springLoadedSliderSize.set(size) },
+                label = { Text(stringResource(size.titleRes)) },
+            )
+        }
+    }
+
+    val springLoadedSliderOpacity by viewModel.preferences.springLoadedSliderOpacity.collectAsState()
+    val opacityInteraction = remember { MutableInteractionSource() }
+    val isOpacityActive by opacityInteraction.collectIsDraggedAsState()
+    val isOpacityPressed by opacityInteraction.collectIsPressedAsState()
+    val isOpacityInteracting = isOpacityActive || isOpacityPressed
+    LaunchedEffect(isOpacityInteracting) {
+        if (isOpacityInteracting) {
+            onPreviewChanged(SpringLoadedSliderPreview(springLoadedSliderPosition, SliderPreviewState.STATIC))
+        } else {
+            onPreviewChanged(null)
+        }
+    }
+    SliderItem(
+        value = springLoadedSliderOpacity,
+        valueRange = 10..100,
+        steps = 8,
+        label = stringResource(MR.strings.pref_spring_loaded_slider_opacity),
+        valueString = "${springLoadedSliderOpacity}%",
+        onChange = { viewModel.preferences.springLoadedSliderOpacity.set(it) },
+        pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        interactionSource = opacityInteraction,
+    )
 }
 
 private enum class ActiveSliderSetting(val previewState: SliderPreviewState) {
@@ -230,6 +280,7 @@ private fun ColumnScope.SpringLoadedSliderSettingsPage(
     position: ReaderPreferences.SpringLoadedSliderPosition,
     onBack: () -> Unit,
     onPreviewChanged: (SpringLoadedSliderPreview?) -> Unit,
+    onStartDragPosition: () -> Unit,
 ) {
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val isVerticalPosition = position != ReaderPreferences.SpringLoadedSliderPosition.BOTTOM
@@ -284,6 +335,25 @@ private fun ColumnScope.SpringLoadedSliderSettingsPage(
             text = "${stringResource(position.settingsTitleRes)} (${stringResource(orientationRes)})",
             style = MaterialTheme.typography.titleMedium,
         )
+    }
+
+    Button(
+        onClick = onStartDragPosition,
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer { alpha = otherItemAlpha }
+            .padding(
+                horizontal = SettingsItemsPaddings.Horizontal,
+                vertical = 4.dp,
+            ),
+    ) {
+        Icon(
+            imageVector = MaterialSymbols.Rounded.DragHandle,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(text = stringResource(MR.strings.pref_spring_loaded_slider_drag_position))
     }
 
     val syncVertical by viewModel.preferences.springLoadedSliderSyncVertical.collectAsState()
@@ -374,6 +444,9 @@ private fun ColumnScope.SpringLoadedSliderSettingsPage(
             MR.strings.pref_spring_loaded_slider_right_swipe_offset
         }
 
+            val bottomOffsetRange = 0..100
+            val sideOffsetRange = 0..100
+
             val bottomOffsetInteraction = rememberSliderInteractionSource(
                 slider = ActiveSliderSetting.BottomOffset,
                 activeSlider = activeSlider,
@@ -381,10 +454,10 @@ private fun ColumnScope.SpringLoadedSliderSettingsPage(
             )
             SliderItem(
                 value = springLoadedSliderBottomOffset,
-                valueRange = 0..200,
-                steps = 0,
+                valueRange = bottomOffsetRange,
+                steps = 99,
                 label = stringResource(MR.strings.pref_spring_loaded_slider_bottom_offset),
-                valueString = "${springLoadedSliderBottomOffset}dp",
+                valueString = "${springLoadedSliderBottomOffset}%",
                 onChange = { writeParam { bottomOffset.set(it) } },
                 pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 modifier = Modifier.graphicsLayer { alpha = sliderAlpha(ActiveSliderSetting.BottomOffset) },
@@ -418,10 +491,10 @@ private fun ColumnScope.SpringLoadedSliderSettingsPage(
             )
             SliderItem(
                 value = springLoadedSliderSideOffset,
-                valueRange = sliderPrefs.sideOffsetRange,
-                steps = 0,
+                valueRange = sideOffsetRange,
+                steps = 99,
                 label = stringResource(sideOffsetLabelRes),
-                valueString = "${springLoadedSliderSideOffset}dp",
+                valueString = "${springLoadedSliderSideOffset}%",
                 onChange = { writeParam { sideOffset.set(it) } },
                 pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 modifier = Modifier.graphicsLayer { alpha = sliderAlpha(ActiveSliderSetting.SideOffset) },

@@ -25,6 +25,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import eu.kanade.presentation.components.TabbedDialog
 import eu.kanade.presentation.components.TabbedDialogPaddings
 import eu.kanade.presentation.reader.components.SpringLoadedSliderPreview
+import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsViewModel
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -36,6 +37,9 @@ fun ReaderSettingsDialog(
     onHideMenus: () -> Unit,
     viewModel: ReaderSettingsViewModel,
     onPreviewChanged: (SpringLoadedSliderPreview?) -> Unit = {},
+    initialSliderPosition: ReaderPreferences.SpringLoadedSliderPosition? = null,
+    onInitialSliderPositionConsumed: () -> Unit = {},
+    onStartDragPosition: (ReaderPreferences.SpringLoadedSliderPosition) -> Unit = {},
 ) {
     val tabTitles = listOf(
         stringResource(MR.strings.pref_category_reading_mode),
@@ -113,6 +117,9 @@ fun ReaderSettingsDialog(
                     0 -> ReadingModePage(
                         viewModel = viewModel,
                         onPreviewChanged = { sliderPreview = it },
+                        initialSliderPosition = initialSliderPosition,
+                        onInitialSliderPositionConsumed = onInitialSliderPositionConsumed,
+                        onStartDragPosition = onStartDragPosition,
                     )
                     1 -> GeneralPage(viewModel)
                     2 -> ColorFilterPage(viewModel)
