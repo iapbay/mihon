@@ -251,7 +251,7 @@ internal fun ColumnScope.ReadingModePage(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-               .clickable {
+                .clickable {
                     val nextMode = when (springLoadedSliderInvertMode) {
                         ReaderPreferences.SpringLoadedSliderInvertMode.AUTO ->
                             ReaderPreferences.SpringLoadedSliderInvertMode.ON
