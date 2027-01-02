@@ -532,7 +532,12 @@ class ReaderPreferences(
         private val presetSuffix = if (presetIndex == 0) "" else "_p$presetIndex"
         private val posName = position.name.lowercase()
         private val keyPrefix = "pref_reader_spring_loaded_slider_percent_${orientationKey}_$posName$presetSuffix"
-        private val oldKeyPrefix = "pref_reader_spring_loaded_slider_${orientationKey}_$posName$presetSuffix"
+        private val baseKeyPrefix = "pref_reader_spring_loaded_slider_${orientationKey}_$posName$presetSuffix"
+
+        init {
+            preferenceStore.getInt("${baseKeyPrefix}_bottom_offset", 0).delete()
+            preferenceStore.getInt("${baseKeyPrefix}_side_offset", 0).delete()
+        }
 
         val defaultBottomOffset: Int = when {
             position == SpringLoadedSliderPosition.BOTTOM -> 10
@@ -557,17 +562,17 @@ class ReaderPreferences(
         )
 
         val leftOffsetX: Preference<Int> = preferenceStore.getInt(
-            "${oldKeyPrefix}_left_offset_x",
+            "${baseKeyPrefix}_left_offset_x",
             SLIDER_LEFT_OFFSET_X_DEFAULT,
         )
 
         val rightOffsetX: Preference<Int> = preferenceStore.getInt(
-            "${oldKeyPrefix}_right_offset_x",
+            "${baseKeyPrefix}_right_offset_x",
             SLIDER_RIGHT_OFFSET_X_DEFAULT,
         )
 
         val buttonSpacing: Preference<Int> = preferenceStore.getInt(
-            "${oldKeyPrefix}_button_spacing",
+            "${baseKeyPrefix}_button_spacing",
             SLIDER_BUTTON_SPACING_DEFAULT,
         )
     }

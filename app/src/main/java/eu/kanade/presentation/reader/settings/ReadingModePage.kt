@@ -248,12 +248,32 @@ internal fun ColumnScope.ReadingModePage(
                 )
             }
         }
-        SettingsChipRow(MR.strings.pref_spring_loaded_slider_invert) {
-            ReaderPreferences.SpringLoadedSliderInvertMode.entries.forEach { mode ->
-                FilterChip(
-                    selected = springLoadedSliderInvertMode == mode,
-                    onClick = { viewModel.preferences.springLoadedSliderInvertMode.set(mode) },
-                    label = { Text(stringResource(mode.titleRes)) },
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable {
+                    val nextMode = when (springLoadedSliderInvertMode) {
+                        ReaderPreferences.SpringLoadedSliderInvertMode.AUTO -> ReaderPreferences.SpringLoadedSliderInvertMode.ON
+                        ReaderPreferences.SpringLoadedSliderInvertMode.ON -> ReaderPreferences.SpringLoadedSliderInvertMode.OFF
+                        ReaderPreferences.SpringLoadedSliderInvertMode.OFF -> ReaderPreferences.SpringLoadedSliderInvertMode.AUTO
+                    }
+                    viewModel.preferences.springLoadedSliderInvertMode.set(nextMode)
+                }
+                .padding(
+                    horizontal = SettingsItemsPaddings.Horizontal,
+                    vertical = SettingsItemsPaddings.Vertical,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(MR.strings.pref_spring_loaded_slider_invert),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    text = stringResource(springLoadedSliderInvertMode.titleRes),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

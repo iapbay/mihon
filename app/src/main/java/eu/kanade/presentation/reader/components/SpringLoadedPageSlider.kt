@@ -89,10 +89,14 @@ fun computeSpringLoadedSliderBounds(
 ): SpringLoadedSliderBounds {
     val isVertical = position != SpringLoadedSliderPosition.BOTTOM
     val clampedSpacing = buttonSpacingDp.coerceIn(ReaderPreferences.SLIDER_BUTTON_SPACING_RANGE)
-    val effectiveSpacing = clampedSpacing.coerceAtLeast(0).toFloat()
-    val mainAxisBtnSize = (buttonSizeDp + clampedSpacing.coerceAtMost(0)).coerceAtLeast(iconSizeDp / 2).toFloat()
-    val sliderWidthDp = if (isVertical) buttonSizeDp.toFloat() else mainAxisBtnSize * 2f + effectiveSpacing
-    val sliderHeightDp = if (isVertical) mainAxisBtnSize * 2f + effectiveSpacing else buttonSizeDp.toFloat()
+    val centerDistance = (buttonSizeDp + clampedSpacing).coerceAtLeast(iconSizeDp / 2)
+    val mainAxisSizeDp = if (clampedSpacing >= 0) {
+        buttonSizeDp * 2 + clampedSpacing
+    } else {
+        (centerDistance + iconSizeDp).coerceAtLeast(buttonSizeDp)
+    }
+    val sliderWidthDp = if (isVertical) buttonSizeDp.toFloat() else mainAxisSizeDp.toFloat()
+    val sliderHeightDp = if (isVertical) mainAxisSizeDp.toFloat() else buttonSizeDp.toFloat()
 
     val maxBottomOffsetDp = (containerHeightDp - topSafeInsetDp - bottomSafeInsetDp - sliderHeightDp)
         .coerceAtLeast(0f)
@@ -124,16 +128,6 @@ private enum class TriangleDirection {
     Right,
     Up,
     Down,
-}
-
-private class ButtonBounds {
-    var start: Rect = Rect.Zero
-    var end: Rect = Rect.Zero
-
-    fun clear() {
-        start = Rect.Zero
-        end = Rect.Zero
-    }
 }
 
 private const val CAPSULE_ALPHA = 0.04f
@@ -174,25 +168,17 @@ fun SpringLoadedPageSlider(
     var mode by remember { mutableStateOf(SliderMode.Static) }
     var lockedSlot by remember { mutableStateOf<ButtonSlot?>(null) }
     var containerCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    val buttonBounds = remember(position) { ButtonBounds() }
-    val currentButtonBounds by rememberUpdatedState(buttonBounds)
-
-    var lastPosition by remember { mutableStateOf(position) }
-    LaunchedEffect(position) {
-        if (lastPosition != position) {
-            Log.d(TAG, "Position changed: $lastPosition -> $position, resetting state")
-            lastPosition = position
-            mode = SliderMode.Static
-            lockedSlot = null
-        }
-    }
 
     val isVertical = position != SpringLoadedSliderPosition.BOTTOM
     val clampedSpacing = buttonSpacingDp.coerceIn(ReaderPreferences.SLIDER_BUTTON_SPACING_RANGE)
-    val effectiveSpacing = clampedSpacing.coerceAtLeast(0)
-    val mainAxisBtnSizeDp = (buttonSizeDp + clampedSpacing.coerceAtMost(0)).coerceAtLeast(iconSizeDp / 2)
-    val buttonWidthDp = if (isVertical) buttonSizeDp else mainAxisBtnSizeDp
-    val buttonHeightDp = if (isVertical) mainAxisBtnSizeDp else buttonSizeDp
+    val centerDistance = (buttonSizeDp + clampedSpacing).coerceAtLeast(iconSizeDp / 2)
+    val mainAxisSizeDp = if (clampedSpacing >= 0) {
+        buttonSizeDp * 2 + clampedSpacing
+    } else {
+        (centerDistance + iconSizeDp).coerceAtLeast(buttonSizeDp)
+    }
+    val sliderWidthDp = if (isVertical) buttonSizeDp else mainAxisSizeDp
+    val sliderHeightDp = if (isVertical) mainAxisSizeDp else buttonSizeDp
 
     val effectiveMode = when (previewState) {
         SliderPreviewState.NONE -> mode
@@ -254,18 +240,15 @@ fun SpringLoadedPageSlider(
             if (isDown) Log.d(TAG, "Down ignored: containerCoords is detached")
             return
         }
-        val currentBounds = currentButtonBounds
-        val rootPoint = coords.localToRoot(localPosition)
 
-        val hitSlot = when {
-            currentBounds.start != Rect.Zero && currentBounds.start.contains(rootPoint) -> ButtonSlot.Start
-            currentBounds.end != Rect.Zero && currentBounds.end.contains(rootPoint) -> ButtonSlot.End
-            else -> null
-        } ?: return
+        val hitSlot = if (isVertical) {
+            if (localPosition.y < coords.size.height / 2f) ButtonSlot.Start else ButtonSlot.End
+        } else {
+            if (localPosition.x < coords.size.width / 2f) ButtonSlot.Start else ButtonSlot.End
+        }
 
         when (mode) {
             SliderMode.Static -> {
-                currentBounds.clear()
                 lockedSlot = hitSlot
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 when (hitSlot) {
@@ -322,7 +305,6 @@ fun SpringLoadedPageSlider(
                         } while (event.changes.any { it.pressed })
                     } finally {
                         if (mode != SliderMode.Static) {
-                            currentButtonBounds.clear()
                             mode = SliderMode.Static
                         }
                         lockedSlot = null
@@ -337,6 +319,7 @@ fun SpringLoadedPageSlider(
             contentAlignment = Alignment.Center,
             modifier = modifier
                 .offset(x = offsetX, y = offsetY)
+                .size(sliderWidthDp.dp, sliderHeightDp.dp)
                 .then(gestureExclusionModifier)
                 .clip(CircleShape)
                 .background(capsuleColor)
@@ -347,80 +330,42 @@ fun SpringLoadedPageSlider(
             val startDirection = if (isVertical) TriangleDirection.Up else TriangleDirection.Left
             val endDirection = if (isVertical) TriangleDirection.Down else TriangleDirection.Right
 
+            val centerOffset = (centerDistance / 2f).dp
+            val startOffset = if (isVertical) Modifier.offset(y = -centerOffset) else Modifier.offset(x = -centerOffset)
+            val endOffset = if (isVertical) Modifier.offset(y = centerOffset) else Modifier.offset(x = centerOffset)
+
             when (effectiveMode) {
                 SliderMode.Static -> {
-                    val staticContent: @Composable () -> Unit = {
-                        TriangleButton(
-                            direction = startDirection,
-                            color = primaryColor,
-                            buttonWidthDp = buttonWidthDp,
-                            buttonHeightDp = buttonHeightDp,
-                            iconSizeDp = iconSizeDp,
-                            onBoundsChanged = { buttonBounds.start = it },
-                        )
-                        TriangleButton(
-                            direction = endDirection,
-                            color = primaryColor,
-                            buttonWidthDp = buttonWidthDp,
-                            buttonHeightDp = buttonHeightDp,
-                            iconSizeDp = iconSizeDp,
-                            onBoundsChanged = { buttonBounds.end = it },
-                        )
-                    }
-                    if (isVertical) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(effectiveSpacing.dp),
-                        ) {
-                            staticContent()
-                        }
-                    } else {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(effectiveSpacing.dp),
-                        ) {
-                            staticContent()
-                        }
-                    }
+                    TriangleButton(
+                        direction = startDirection,
+                        color = primaryColor,
+                        iconSizeDp = iconSizeDp,
+                        modifier = startOffset,
+                    )
+                    TriangleButton(
+                        direction = endDirection,
+                        color = primaryColor,
+                        iconSizeDp = iconSizeDp,
+                        modifier = endOffset,
+                    )
                 }
                 SliderMode.PrevActive, SliderMode.NextActive -> {
                     val activeDirection = if (effectiveMode == SliderMode.PrevActive) startDirection else endDirection
                     val lockedColor = primaryColor.copy(alpha = primaryColor.alpha * LOCKED_ALPHA)
                     val startColor = if (effectiveLockedSlot == ButtonSlot.Start) lockedColor else primaryColor
                     val endColor = if (effectiveLockedSlot == ButtonSlot.End) lockedColor else primaryColor
-                    val activeContent: @Composable () -> Unit = {
-                        TriangleButton(
-                            direction = activeDirection,
-                            color = startColor,
-                            buttonWidthDp = buttonWidthDp,
-                            buttonHeightDp = buttonHeightDp,
-                            iconSizeDp = iconSizeDp,
-                            onBoundsChanged = { buttonBounds.start = it },
-                        )
-                        TriangleButton(
-                            direction = activeDirection,
-                            color = endColor,
-                            buttonWidthDp = buttonWidthDp,
-                            buttonHeightDp = buttonHeightDp,
-                            iconSizeDp = iconSizeDp,
-                            onBoundsChanged = { buttonBounds.end = it },
-                        )
-                    }
-                    if (isVertical) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(effectiveSpacing.dp),
-                        ) {
-                            activeContent()
-                        }
-                    } else {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(effectiveSpacing.dp),
-                        ) {
-                            activeContent()
-                        }
-                    }
+                    TriangleButton(
+                        direction = activeDirection,
+                        color = startColor,
+                        iconSizeDp = iconSizeDp,
+                        modifier = startOffset,
+                    )
+                    TriangleButton(
+                        direction = activeDirection,
+                        color = endColor,
+                        iconSizeDp = iconSizeDp,
+                        modifier = endOffset,
+                    )
                 }
             }
         }
@@ -532,10 +477,8 @@ fun SpringLoadedSliderDragOverlay(
 private fun TriangleButton(
     direction: TriangleDirection,
     color: Color,
-    buttonWidthDp: Int,
-    buttonHeightDp: Int,
     iconSizeDp: Int,
-    onBoundsChanged: (Rect) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val rotation = when (direction) {
         TriangleDirection.Right -> 0f
@@ -545,9 +488,7 @@ private fun TriangleButton(
     }
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(width = buttonWidthDp.dp, height = buttonHeightDp.dp)
-            .onGloballyPositioned { onBoundsChanged(it.boundsInRoot()) },
+        modifier = modifier.size(iconSizeDp.dp),
     ) {
         Icon(
             imageVector = MaterialSymbols.RoundedFilled.PlayArrow,

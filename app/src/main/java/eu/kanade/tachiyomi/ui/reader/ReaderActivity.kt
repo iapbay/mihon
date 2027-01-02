@@ -247,7 +247,9 @@ class ReaderActivity : BaseActivity() {
             }
             val springLoadedSliderInvertMode by readerPreferences.springLoadedSliderInvertMode.collectAsState()
             val isSliderInverted = when (springLoadedSliderInvertMode) {
-                ReaderPreferences.SpringLoadedSliderInvertMode.AUTO -> resolvedReadingMode == ReadingMode.RIGHT_TO_LEFT
+                ReaderPreferences.SpringLoadedSliderInvertMode.AUTO ->
+                    resolvedReadingMode == ReadingMode.RIGHT_TO_LEFT &&
+                        effectiveSliderPosition == ReaderPreferences.SpringLoadedSliderPosition.BOTTOM
                 ReaderPreferences.SpringLoadedSliderInvertMode.OFF -> false
                 ReaderPreferences.SpringLoadedSliderInvertMode.ON -> true
             }
