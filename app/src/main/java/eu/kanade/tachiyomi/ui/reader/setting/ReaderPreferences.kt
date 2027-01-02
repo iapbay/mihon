@@ -220,6 +220,11 @@ class ReaderPreferences(
         false,
     )
 
+    val springLoadedSliderInvertMode: Preference<SpringLoadedSliderInvertMode> = preferenceStore.getEnum(
+        "pref_reader_spring_loaded_slider_invert_mode",
+        SpringLoadedSliderInvertMode.AUTO,
+    )
+
     val springLoadedSliderSize: Preference<SpringLoadedSliderSize> = preferenceStore.getEnum(
         "pref_reader_spring_loaded_slider_size",
         SpringLoadedSliderSize.MEDIUM,
@@ -230,15 +235,25 @@ class ReaderPreferences(
         100,
     )
 
+    private val springLoadedSliderActivePresetMap: Map<SpringLoadedSliderPosition, Preference<Int>> =
+        SpringLoadedSliderPosition.entries.associateWith { position ->
+            preferenceStore.getInt("pref_reader_spring_loaded_slider_active_preset_${position.name.lowercase()}", 0)
+        }
+
+    fun springLoadedSliderActivePreset(position: SpringLoadedSliderPosition): Preference<Int> =
+        springLoadedSliderActivePresetMap.getValue(position)
+
     private val springLoadedSliderPrefsMap:
-        Map<Pair<SpringLoadedSliderPosition, Boolean>, SpringLoadedSliderModePrefs> =
+        Map<Triple<SpringLoadedSliderPosition, Boolean, Int>, SpringLoadedSliderModePrefs> =
         buildMap {
             SpringLoadedSliderPosition.entries.forEach { position ->
                 listOf(false, true).forEach { isLandscape ->
-                    put(
-                        position to isLandscape,
-                        SpringLoadedSliderModePrefs(preferenceStore, position, isLandscape),
-                    )
+                    (0..2).forEach { presetIndex ->
+                        put(
+                            Triple(position, isLandscape, presetIndex),
+                            SpringLoadedSliderModePrefs(preferenceStore, position, isLandscape, presetIndex),
+                        )
+                    }
                 }
             }
         }
@@ -246,40 +261,49 @@ class ReaderPreferences(
     fun springLoadedSliderPrefs(
         position: SpringLoadedSliderPosition,
         isLandscape: Boolean,
+        presetIndex: Int = 0,
     ): SpringLoadedSliderModePrefs {
-        return springLoadedSliderPrefsMap.getValue(position to isLandscape)
+        return springLoadedSliderPrefsMap.getValue(Triple(position, isLandscape, presetIndex))
     }
 
     fun setSpringLoadedSliderParam(
         position: SpringLoadedSliderPosition,
         isLandscape: Boolean,
+        presetIndex: Int = 0,
         setter: SpringLoadedSliderModePrefs.() -> Unit,
     ) {
         if (springLoadedSliderSyncVertical.get() && position != SpringLoadedSliderPosition.BOTTOM) {
-            springLoadedSliderPrefs(SpringLoadedSliderPosition.LEFT, isLandscape).setter()
-            springLoadedSliderPrefs(SpringLoadedSliderPosition.RIGHT, isLandscape).setter()
+            springLoadedSliderPrefs(SpringLoadedSliderPosition.LEFT, isLandscape, presetIndex).setter()
+            springLoadedSliderPrefs(SpringLoadedSliderPosition.RIGHT, isLandscape, presetIndex).setter()
         } else {
-            springLoadedSliderPrefs(position, isLandscape).setter()
+            springLoadedSliderPrefs(position, isLandscape, presetIndex).setter()
         }
     }
 
     fun syncVerticalSpringLoadedSliderParams(
         sourcePosition: SpringLoadedSliderPosition,
         isLandscape: Boolean,
+        presetIndex: Int = 0,
     ) {
         if (sourcePosition == SpringLoadedSliderPosition.BOTTOM) return
-        val source = springLoadedSliderPrefs(sourcePosition, isLandscape)
+        val source = springLoadedSliderPrefs(sourcePosition, isLandscape, presetIndex)
         val targetPosition = if (sourcePosition == SpringLoadedSliderPosition.LEFT) {
             SpringLoadedSliderPosition.RIGHT
         } else {
             SpringLoadedSliderPosition.LEFT
         }
-        val target = springLoadedSliderPrefs(targetPosition, isLandscape)
+        val target = springLoadedSliderPrefs(targetPosition, isLandscape, presetIndex)
         target.bottomOffset.set(source.bottomOffset.get())
         target.sideOffset.set(source.sideOffset.get())
         target.leftOffsetX.set(source.leftOffsetX.get())
         target.rightOffsetX.set(source.rightOffsetX.get())
         target.buttonSpacing.set(source.buttonSpacing.get())
+    }
+
+    enum class SpringLoadedSliderInvertMode(val titleRes: StringResource) {
+        AUTO(MR.strings.pref_spring_loaded_slider_invert_auto),
+        OFF(MR.strings.pref_spring_loaded_slider_invert_off),
+        ON(MR.strings.pref_spring_loaded_slider_invert_on),
     }
 
     enum class SpringLoadedSliderSize(val titleRes: StringResource, val buttonSizeDp: Int, val iconSizeDp: Int) {
@@ -502,11 +526,13 @@ class ReaderPreferences(
         preferenceStore: PreferenceStore,
         position: SpringLoadedSliderPosition,
         isLandscape: Boolean,
+        presetIndex: Int = 0,
     ) {
         private val orientationKey = if (isLandscape) "landscape" else "portrait"
-        private val keyPrefix =
-            "pref_reader_spring_loaded_slider_percent_${orientationKey}_${position.name.lowercase()}"
-        private val oldKeyPrefix = "pref_reader_spring_loaded_slider_${orientationKey}_${position.name.lowercase()}"
+        private val presetSuffix = if (presetIndex == 0) "" else "_p$presetIndex"
+        private val posName = position.name.lowercase()
+        private val keyPrefix = "pref_reader_spring_loaded_slider_percent_${orientationKey}_$posName$presetSuffix"
+        private val oldKeyPrefix = "pref_reader_spring_loaded_slider_${orientationKey}_$posName$presetSuffix"
 
         val defaultBottomOffset: Int = when {
             position == SpringLoadedSliderPosition.BOTTOM -> 10
@@ -553,7 +579,7 @@ class ReaderPreferences(
         const val SLIDER_LEFT_OFFSET_X_DEFAULT = -10
         const val SLIDER_RIGHT_OFFSET_X_DEFAULT = 10
         const val SLIDER_BUTTON_SPACING_DEFAULT = 16
-        val SLIDER_BUTTON_SPACING_RANGE = 0..120
+        val SLIDER_BUTTON_SPACING_RANGE = -36..120
 
         const val MILLI_CONVERSION = 100
 

@@ -81,16 +81,18 @@ fun computeSpringLoadedSliderBounds(
     position: SpringLoadedSliderPosition,
     buttonSpacingDp: Int,
     buttonSizeDp: Int = ReaderPreferences.SpringLoadedSliderSize.MEDIUM.buttonSizeDp,
+    iconSizeDp: Int = ReaderPreferences.SpringLoadedSliderSize.MEDIUM.iconSizeDp,
     containerWidthDp: Float,
     containerHeightDp: Float,
     topSafeInsetDp: Float,
     bottomSafeInsetDp: Float,
 ): SpringLoadedSliderBounds {
-    val spacing = buttonSpacingDp.coerceIn(ReaderPreferences.SLIDER_BUTTON_SPACING_RANGE).toFloat()
-    val btnSize = buttonSizeDp.toFloat()
     val isVertical = position != SpringLoadedSliderPosition.BOTTOM
-    val sliderWidthDp = if (isVertical) btnSize else btnSize * 2f + spacing
-    val sliderHeightDp = if (isVertical) btnSize * 2f + spacing else btnSize
+    val clampedSpacing = buttonSpacingDp.coerceIn(ReaderPreferences.SLIDER_BUTTON_SPACING_RANGE)
+    val effectiveSpacing = clampedSpacing.coerceAtLeast(0).toFloat()
+    val mainAxisBtnSize = (buttonSizeDp + clampedSpacing.coerceAtMost(0)).coerceAtLeast(iconSizeDp / 2).toFloat()
+    val sliderWidthDp = if (isVertical) buttonSizeDp.toFloat() else mainAxisBtnSize * 2f + effectiveSpacing
+    val sliderHeightDp = if (isVertical) mainAxisBtnSize * 2f + effectiveSpacing else buttonSizeDp.toFloat()
 
     val maxBottomOffsetDp = (containerHeightDp - topSafeInsetDp - bottomSafeInsetDp - sliderHeightDp)
         .coerceAtLeast(0f)
@@ -155,6 +157,7 @@ fun SpringLoadedPageSlider(
     previewState: SliderPreviewState = SliderPreviewState.NONE,
     highlighted: Boolean = false,
     interactive: Boolean = true,
+    inverted: Boolean = false,
     containerWidthDp: Float = 0f,
     containerHeightDp: Float = 0f,
     topSafeInsetDp: Float = 0f,
@@ -166,6 +169,7 @@ fun SpringLoadedPageSlider(
     val currentPosition by rememberUpdatedState(position)
     val currentPreviewState by rememberUpdatedState(previewState)
     val currentInteractive by rememberUpdatedState(interactive)
+    val currentInverted by rememberUpdatedState(inverted)
 
     var mode by remember { mutableStateOf(SliderMode.Static) }
     var lockedSlot by remember { mutableStateOf<ButtonSlot?>(null) }
@@ -183,7 +187,13 @@ fun SpringLoadedPageSlider(
         }
     }
 
-    val buttonSpacing = buttonSpacingDp.coerceIn(ReaderPreferences.SLIDER_BUTTON_SPACING_RANGE).dp
+    val isVertical = position != SpringLoadedSliderPosition.BOTTOM
+    val clampedSpacing = buttonSpacingDp.coerceIn(ReaderPreferences.SLIDER_BUTTON_SPACING_RANGE)
+    val effectiveSpacing = clampedSpacing.coerceAtLeast(0)
+    val mainAxisBtnSizeDp = (buttonSizeDp + clampedSpacing.coerceAtMost(0)).coerceAtLeast(iconSizeDp / 2)
+    val buttonWidthDp = if (isVertical) buttonSizeDp else mainAxisBtnSizeDp
+    val buttonHeightDp = if (isVertical) mainAxisBtnSizeDp else buttonSizeDp
+
     val effectiveMode = when (previewState) {
         SliderPreviewState.NONE -> mode
         SliderPreviewState.STATIC -> SliderMode.Static
@@ -197,7 +207,6 @@ fun SpringLoadedPageSlider(
         SliderPreviewState.ACTIVE_NEXT -> ButtonSlot.End
     }
 
-    val isVertical = position != SpringLoadedSliderPosition.BOTTOM
     val opacityScale = (opacityPercent.coerceIn(10, 100) / 100f)
     val primaryColor = MaterialTheme.colorScheme.primary.copy(alpha = opacityScale)
     val baseCapsuleAlpha = if (highlighted) HIGHLIGHTED_CAPSULE_ALPHA else CAPSULE_ALPHA
@@ -207,6 +216,7 @@ fun SpringLoadedPageSlider(
         position = position,
         buttonSpacingDp = buttonSpacingDp,
         buttonSizeDp = buttonSizeDp,
+        iconSizeDp = iconSizeDp,
         containerWidthDp = containerWidthDp,
         containerHeightDp = containerHeightDp,
         topSafeInsetDp = topSafeInsetDp,
@@ -261,11 +271,11 @@ fun SpringLoadedPageSlider(
                 when (hitSlot) {
                     ButtonSlot.Start -> {
                         mode = SliderMode.PrevActive
-                        currentOnPreviousPage()
+                        if (currentInverted) currentOnNextPage() else currentOnPreviousPage()
                     }
                     ButtonSlot.End -> {
                         mode = SliderMode.NextActive
-                        currentOnNextPage()
+                        if (currentInverted) currentOnPreviousPage() else currentOnNextPage()
                     }
                 }
             }
@@ -273,14 +283,14 @@ fun SpringLoadedPageSlider(
                 if (hitSlot != lockedSlot) {
                     lockedSlot = hitSlot
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    currentOnPreviousPage()
+                    if (currentInverted) currentOnNextPage() else currentOnPreviousPage()
                 }
             }
             SliderMode.NextActive -> {
                 if (hitSlot != lockedSlot) {
                     lockedSlot = hitSlot
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    currentOnNextPage()
+                    if (currentInverted) currentOnPreviousPage() else currentOnNextPage()
                 }
             }
         }
@@ -343,14 +353,16 @@ fun SpringLoadedPageSlider(
                         TriangleButton(
                             direction = startDirection,
                             color = primaryColor,
-                            buttonSizeDp = buttonSizeDp,
+                            buttonWidthDp = buttonWidthDp,
+                            buttonHeightDp = buttonHeightDp,
                             iconSizeDp = iconSizeDp,
                             onBoundsChanged = { buttonBounds.start = it },
                         )
                         TriangleButton(
                             direction = endDirection,
                             color = primaryColor,
-                            buttonSizeDp = buttonSizeDp,
+                            buttonWidthDp = buttonWidthDp,
+                            buttonHeightDp = buttonHeightDp,
                             iconSizeDp = iconSizeDp,
                             onBoundsChanged = { buttonBounds.end = it },
                         )
@@ -358,14 +370,14 @@ fun SpringLoadedPageSlider(
                     if (isVertical) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(buttonSpacing),
+                            verticalArrangement = Arrangement.spacedBy(effectiveSpacing.dp),
                         ) {
                             staticContent()
                         }
                     } else {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(buttonSpacing),
+                            horizontalArrangement = Arrangement.spacedBy(effectiveSpacing.dp),
                         ) {
                             staticContent()
                         }
@@ -380,14 +392,16 @@ fun SpringLoadedPageSlider(
                         TriangleButton(
                             direction = activeDirection,
                             color = startColor,
-                            buttonSizeDp = buttonSizeDp,
+                            buttonWidthDp = buttonWidthDp,
+                            buttonHeightDp = buttonHeightDp,
                             iconSizeDp = iconSizeDp,
                             onBoundsChanged = { buttonBounds.start = it },
                         )
                         TriangleButton(
                             direction = activeDirection,
                             color = endColor,
-                            buttonSizeDp = buttonSizeDp,
+                            buttonWidthDp = buttonWidthDp,
+                            buttonHeightDp = buttonHeightDp,
                             iconSizeDp = iconSizeDp,
                             onBoundsChanged = { buttonBounds.end = it },
                         )
@@ -395,14 +409,14 @@ fun SpringLoadedPageSlider(
                     if (isVertical) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(buttonSpacing),
+                            verticalArrangement = Arrangement.spacedBy(effectiveSpacing.dp),
                         ) {
                             activeContent()
                         }
                     } else {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(buttonSpacing),
+                            horizontalArrangement = Arrangement.spacedBy(effectiveSpacing.dp),
                         ) {
                             activeContent()
                         }
@@ -518,7 +532,8 @@ fun SpringLoadedSliderDragOverlay(
 private fun TriangleButton(
     direction: TriangleDirection,
     color: Color,
-    buttonSizeDp: Int,
+    buttonWidthDp: Int,
+    buttonHeightDp: Int,
     iconSizeDp: Int,
     onBoundsChanged: (Rect) -> Unit,
 ) {
@@ -531,7 +546,7 @@ private fun TriangleButton(
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(buttonSizeDp.dp)
+            .size(width = buttonWidthDp.dp, height = buttonHeightDp.dp)
             .onGloballyPositioned { onBoundsChanged(it.boundsInRoot()) },
     ) {
         Icon(

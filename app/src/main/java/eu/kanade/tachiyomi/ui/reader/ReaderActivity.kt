@@ -236,6 +236,21 @@ class ReaderActivity : BaseActivity() {
             val showPageNumber by readerPreferences.showPageNumber.collectAsState()
             val springLoadedSlider by readerPreferences.springLoadedSlider.collectAsState()
             val springLoadedSliderPosition by readerPreferences.springLoadedSliderPosition.collectAsState()
+            val resolvedReadingMode by settingsViewModel.readingMode.collectAsState()
+            val isWebtoonMode = resolvedReadingMode.type is ReadingMode.ViewerType.Webtoon
+            val effectiveSliderPosition = if (isWebtoonMode &&
+                springLoadedSliderPosition == ReaderPreferences.SpringLoadedSliderPosition.BOTTOM
+            ) {
+                ReaderPreferences.SpringLoadedSliderPosition.RIGHT
+            } else {
+                springLoadedSliderPosition
+            }
+            val springLoadedSliderInvertMode by readerPreferences.springLoadedSliderInvertMode.collectAsState()
+            val isSliderInverted = when (springLoadedSliderInvertMode) {
+                ReaderPreferences.SpringLoadedSliderInvertMode.AUTO -> resolvedReadingMode == ReadingMode.RIGHT_TO_LEFT
+                ReaderPreferences.SpringLoadedSliderInvertMode.OFF -> false
+                ReaderPreferences.SpringLoadedSliderInvertMode.ON -> true
+            }
             var sliderPreview by remember { mutableStateOf<SpringLoadedSliderPreview?>(null) }
             var draggingSliderPosition by remember {
                 mutableStateOf<ReaderPreferences.SpringLoadedSliderPosition?>(null)
@@ -429,7 +444,10 @@ class ReaderActivity : BaseActivity() {
                 if (showSpringLoadedSlider) {
                     val activeSliderPosition = draggingSliderPosition
                         ?: sliderPreview?.position
-                        ?: springLoadedSliderPosition
+                        ?: effectiveSliderPosition
+                    val activePresetIndex by remember(activeSliderPosition) {
+                        readerPreferences.springLoadedSliderActivePreset(activeSliderPosition)
+                    }.collectAsState()
                     val activePreviewState = if (isDraggingSliderPosition) {
                         SliderPreviewState.STATIC
                     } else {
@@ -438,9 +456,13 @@ class ReaderActivity : BaseActivity() {
                     val springLoadedSliderSize by readerPreferences.springLoadedSliderSize.collectAsState()
                     val springLoadedSliderOpacity by readerPreferences.springLoadedSliderOpacity.collectAsState()
 
-                    key(activeSliderPosition, isLandscape, isDraggingSliderPosition) {
-                        val sliderPrefs = remember(activeSliderPosition, isLandscape) {
-                            readerPreferences.springLoadedSliderPrefs(activeSliderPosition, isLandscape)
+                    key(activeSliderPosition, isLandscape, isDraggingSliderPosition, activePresetIndex) {
+                        val sliderPrefs = remember(activeSliderPosition, isLandscape, activePresetIndex) {
+                            readerPreferences.springLoadedSliderPrefs(
+                                activeSliderPosition,
+                                isLandscape,
+                                activePresetIndex,
+                            )
                         }
                         val springLoadedSliderBottomOffset by sliderPrefs.bottomOffset.collectAsState()
                         val springLoadedSliderSideOffset by sliderPrefs.sideOffset.collectAsState()
@@ -452,6 +474,7 @@ class ReaderActivity : BaseActivity() {
                             position = activeSliderPosition,
                             buttonSpacingDp = springLoadedSliderButtonSpacing,
                             buttonSizeDp = springLoadedSliderSize.buttonSizeDp,
+                            iconSizeDp = springLoadedSliderSize.iconSizeDp,
                             containerWidthDp = containerWidthDp,
                             containerHeightDp = containerHeightDp,
                             topSafeInsetDp = topSafeInsetDp,
@@ -472,7 +495,11 @@ class ReaderActivity : BaseActivity() {
                             val finalBottom = dragBottomPercent.roundToInt().coerceIn(0, 100)
                             val finalSide = dragSidePercent.roundToInt().coerceIn(0, 100)
                             hasDragged = false
-                            readerPreferences.setSpringLoadedSliderParam(activeSliderPosition, isLandscape) {
+                            readerPreferences.setSpringLoadedSliderParam(
+                                activeSliderPosition,
+                                isLandscape,
+                                activePresetIndex,
+                            ) {
                                 bottomOffset.set(finalBottom)
                                 sideOffset.set(finalSide)
                             }
@@ -531,6 +558,7 @@ class ReaderActivity : BaseActivity() {
                             previewState = activePreviewState,
                             highlighted = isDraggingSliderPosition || isBottomHintHighlighted,
                             interactive = !isDraggingSliderPosition,
+                            inverted = isSliderInverted,
                             containerWidthDp = containerWidthDp,
                             containerHeightDp = containerHeightDp,
                             topSafeInsetDp = topSafeInsetDp,

@@ -59,7 +59,7 @@ fun ReaderSettingsDialog(
     }
 
     val sheetBgAlpha by animateFloatAsState(
-        targetValue = if (isAdjustingSlider) 0.14f else 1f,
+        targetValue = if (isAdjustingSlider) 0f else 1f,
         animationSpec = tween(durationMillis = 150),
         label = "readerSettingsSheetBgAlpha",
     )
@@ -69,7 +69,7 @@ fun ReaderSettingsDialog(
         label = "readerSettingsScrimAlpha",
     )
     val tabBarAlpha by animateFloatAsState(
-        targetValue = if (isAdjustingSlider) 0.15f else 1f,
+        targetValue = if (isAdjustingSlider) 0f else 1f,
         animationSpec = tween(durationMillis = 150),
         label = "readerSettingsTabBarAlpha",
     )

@@ -442,6 +442,13 @@
     <string name="pref_spring_loaded_slider_size_small">Small</string>
     <string name="pref_spring_loaded_slider_size_medium">Medium</string>
     <string name="pref_spring_loaded_slider_size_large">Large</string>
+    <string name="pref_spring_loaded_slider_preset_1">Preset 1</string>
+    <string name="pref_spring_loaded_slider_preset_2">Preset 2</string>
+    <string name="pref_spring_loaded_slider_preset_3">Preset 3</string>
+    <string name="pref_spring_loaded_slider_invert">Invert page turn</string>
+    <string name="pref_spring_loaded_slider_invert_auto">Auto (RTL)</string>
+    <string name="pref_spring_loaded_slider_invert_off">Off</string>
+    <string name="pref_spring_loaded_slider_invert_on">On</string>
     <string name="pref_spring_loaded_slider_opacity">Button opacity</string>
     <string name="pref_dual_page_split">Split wide pages</string>
     <string name="pref_dual_page_invert">Invert split page placement</string>
